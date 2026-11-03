@@ -2,6 +2,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { Redirect, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +18,7 @@ const HEADER_PORTRAIT = 96;
 const SIDE = 20;
 const BOTTOM = 14;
 const GOLD = '#F2C94C';
+const TEAL = '#5BD1B0';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -86,20 +88,33 @@ export default function Board() {
               const isLead = leaders.includes(p.uid);
               const isLose = loserUids.includes(p.uid);
               // Whoever deals (or serves) gets the gold frame and a badge. Leading and winning are shown by the crown and trophy only.
-              const badge = p.uid === dealerSide ? `🃏 ${dealerLabel}` : p.uid === serverUid ? `🏓 ${t('serving')}` : null;
+              const badge = p.uid === dealerSide ? { icon: 'cards-outline' as const, text: dealerLabel } : p.uid === serverUid ? { icon: 'table-tennis' as const, text: t('serving') } : null;
               const change = lastRound ? lastRound.points[p.uid] ?? 0 : null;
-              const marker = isWin ? '🏆 ' : isLose ? '💥 ' : isLead ? '👑 ' : '';
+              const marker = isWin
+                ? { icon: 'trophy-outline' as const, color: GOLD }
+                : isLose
+                  ? { icon: 'skull-outline' as const, color: '#F09595' }
+                  : isLead
+                    ? { icon: 'crown-outline' as const, color: TEAL }
+                    : null;
               const compact = cardH < 150;
-              const avatarSize = compact ? clamp(cardH * 0.5, 36, 64) : clamp(Math.min(cardH * 0.4, cardW * 0.38), 40, 104);
-              const nameSize = clamp(cardH * 0.13, 18, 36);
-              const scoreSize = Math.max(36, Math.min(cardH * (compact ? 0.5 : 0.42), cardW * (compact ? 0.3 : 0.4)));
+              const avatarSize = compact ? clamp(cardH * 0.5, 36, 64) : clamp(Math.min(cardW * 0.28, cardH * 0.45), 44, 96);
+              const nameSize = clamp(avatarSize * 0.3, 18, 30);
+              const subSize = clamp(avatarSize * 0.17, 12, 18);
+              const scoreSize = Math.max(36, Math.min(cardH * (compact ? 0.5 : 0.45), cardW * (compact ? 0.3 : portrait ? 0.3 : 0.4)));
               const avatar = (
                 <View style={[styles.ring, { borderRadius: avatarSize }, badge ? styles.ringGold : null]}>
                   <SideAvatar name={p.name} tint={p.tint} photoUri={p.photoUri} members={p.members} size={avatarSize} />
                 </View>
               );
-              const name = (
-                <Text style={[styles.name, { fontSize: nameSize }]} numberOfLines={1}>{marker}{p.name}</Text>
+              const who = (
+                <View style={{ flex: 1 }}>
+                  <View style={styles.nameRow}>
+                    <Text style={[styles.name, { fontSize: nameSize }]} numberOfLines={1}>{p.name}</Text>
+                    {marker ? <MaterialCommunityIcons name={marker.icon} size={nameSize * 0.95} color={marker.color} /> : null}
+                  </View>
+                  {change !== null ? <Text style={[styles.lastRound, { fontSize: subSize }]} numberOfLines={1}>{t('lastRound', { n: change > 0 ? `+${change}` : change < 0 ? `−${Math.abs(change)}` : '0' })}</Text> : null}
+                </View>
               );
               const score = (
                 <Text
@@ -122,27 +137,23 @@ export default function Board() {
                 >
                   {badge ? (
                     <View style={styles.badge}>
-                      <Text style={[styles.badgeText, { fontSize: clamp(cardH * 0.09, 14, 20) }]} numberOfLines={1}>{badge}</Text>
-                    </View>
-                  ) : null}
-                  {change !== null ? (
-                    <View style={styles.chip}>
-                      <Text style={[styles.chipText, { fontSize: clamp(cardH * 0.09, 14, 20) }]}>{change > 0 ? '+' : change < 0 ? '−' : ''}{Math.abs(change)}</Text>
+                      <MaterialCommunityIcons name={badge.icon} size={clamp(cardH * 0.09, 16, 22)} color="#3A2D00" />
+                      <Text style={[styles.badgeText, { fontSize: clamp(cardH * 0.08, 14, 20) }]} numberOfLines={1}>{badge.text}</Text>
                     </View>
                   ) : null}
                   {compact ? (
                     <View style={styles.compactRow}>
                       {avatar}
-                      <View style={{ flex: 1, paddingRight: 56 }}>
-                        {name}
+                      <View style={{ flex: 1 }}>
+                        {who}
                         {score}
                       </View>
                     </View>
                   ) : (
                     <>
-                      <View style={styles.who}>
+                      <View style={styles.top}>
                         {avatar}
-                        {name}
+                        {who}
                       </View>
                       {score}
                     </>
@@ -167,14 +178,14 @@ const styles = StyleSheet.create({
   area: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignContent: 'flex-start', gap: GAP, paddingHorizontal: SIDE, paddingBottom: BOTTOM },
   card: { borderRadius: 24, backgroundColor: '#1B2440', borderWidth: 4, borderColor: '#1B2440', paddingHorizontal: 14, paddingVertical: 10, justifyContent: 'space-between' },
   dealer: { borderColor: GOLD, backgroundColor: '#2B2A18' },
-  who: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 64 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   compactRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   ring: { borderWidth: 3, borderColor: 'transparent', padding: 1 },
   ringGold: { borderColor: GOLD },
-  name: { flexShrink: 1, fontWeight: '700', color: '#FFFFFF' },
-  score: { textAlign: 'right', fontWeight: '800', color: '#FFFFFF' },
-  badge: { position: 'absolute', top: -14, right: 16, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 14, backgroundColor: GOLD },
-  badgeText: { fontWeight: '800', color: '#3A2D00' },
-  chip: { position: 'absolute', top: 14, right: 14, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: '#0F1525' },
-  chipText: { fontWeight: '700', color: '#AEB8D0' },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  name: { flexShrink: 1, fontWeight: '600', color: '#FFFFFF' },
+  lastRound: { color: '#AEB8D0' },
+  score: { textAlign: 'right', fontWeight: '600', letterSpacing: -2, color: '#FFFFFF' },
+  badge: { position: 'absolute', top: -14, right: 16, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 14, backgroundColor: GOLD },
+  badgeText: { fontWeight: '700', color: '#3A2D00' },
 });

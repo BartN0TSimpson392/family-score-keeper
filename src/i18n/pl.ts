@@ -261,6 +261,7 @@ const pl: Record<string, string> = {
   winByN: ', przewaga {n}',
   winByTwo: 'Przewaga 2 punktów',
   winByTwoSub: 'Samo osiągnięcie celu nie wystarcza. Trzeba też mieć 2 punkty przewagi.',
+  lastRound: 'ostatnia runda {n}',
   serving: 'Serwuje',
   firstServer: 'Kto serwuje pierwszy?',
   serveHelp: 'Serwis zmienia się co 2 punkty (co 5 w grze do 21), a po remisie na jeden punkt przed celem co punkt.',

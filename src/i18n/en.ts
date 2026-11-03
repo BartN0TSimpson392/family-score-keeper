@@ -269,6 +269,7 @@ const en = {
   winByN: ', win by {n}',
   winByTwo: 'Win by 2',
   winByTwoSub: 'Reaching the target is not enough. You must also be 2 points ahead.',
+  lastRound: 'last round {n}',
   serving: 'Serving',
   firstServer: 'Who serves first?',
   serveHelp: 'The serve changes every 2 points (every 5 in a game to 21), and every point once it is tied one short of the target.',
