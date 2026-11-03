@@ -8,6 +8,7 @@ import { SideAvatar } from '@/ui/SideAvatar';
 import { formatDate, rulesLine } from '@/ui/format';
 import { RoundsTable } from '@/ui/RoundsTable';
 import { colors } from '@/ui/theme';
+import { Icon } from '@/ui/Icon';
 
 /** One saved game: final scores, who won, and (for the person who saved it, or an admin) a way to delete it. */
 export default function GameDetails() {
@@ -72,7 +73,10 @@ export default function GameDetails() {
             return (
               <View key={p.uid} style={[styles.row, won && styles.rowWon]}>
                 <SideAvatar name={p.name} tint={p.tint} photoUri={photoOf(p.uid)} members={p.members} photoOf={photoOf} size={56} />
-                <Text style={styles.name} numberOfLines={1}>{won ? '🏆 ' : ''}{p.name}</Text>
+                <View style={styles.nameRow}>
+                  <Text style={styles.name} numberOfLines={1}>{p.name}</Text>
+                  {won ? <Icon name="trophy-outline" size={24} color='#B07D00' /> : null}
+                </View>
                 <Text style={styles.score}>{p.score}</Text>
               </View>
             );
@@ -103,6 +107,7 @@ const styles = StyleSheet.create({
   label: { fontWeight: '700', fontSize: 16, letterSpacing: 1.3, textTransform: 'uppercase', color: colors.teal },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.border },
   rowWon: { borderColor: '#E0B100', backgroundColor: '#FFFBEA' },
-  name: { flex: 1, fontWeight: '700', fontSize: 22, color: colors.ink },
+  nameRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  name: { flexShrink: 1, fontWeight: '700', fontSize: 22, color: colors.ink },
   score: { fontWeight: '800', fontSize: 34, color: colors.ink },
 });

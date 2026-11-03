@@ -5,6 +5,7 @@ import { useFamily } from '@/data/store';
 import { useI18n } from '@/i18n';
 import { BigButton, Body, ErrorText, H1, Screen, TopBar } from '@/ui/components';
 import { colors } from '@/ui/theme';
+import { Icon } from '@/ui/Icon';
 
 /** Big warning before the old family code stops working. */
 export default function NewCode() {
@@ -42,7 +43,7 @@ export default function NewCode() {
       <TopBar onBack={() => router.back()} backLabel={t('cancel')} />
       <View style={{ gap: 18 }}>
         <View style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontSize: 46 }}>⚠️</Text>
+          <Icon name="alert-outline" size={52} color={colors.cream} />
         </View>
         <H1 style={{ fontSize: 32 }}>{t('newCodeH')}</H1>
         <View style={{ gap: 14 }}>

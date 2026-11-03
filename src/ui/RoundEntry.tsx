@@ -6,6 +6,7 @@ import { useI18n } from '@/i18n';
 import { ErrorText, SmallButton } from '@/ui/components';
 import { SideAvatar } from '@/ui/SideAvatar';
 import { colors } from '@/ui/theme';
+import { IconText } from '@/ui/Icon';
 
 /**
  * The box for adding one round: typed points for each player (number keyboard, +/− button per player), or the bag counter for cornhole.
@@ -133,7 +134,7 @@ export function RoundEntry({ visible, onClose, focusUid }: { visible: boolean; o
         <View style={[styles.modalCard, { maxHeight: cardMax }]}>
           <View style={styles.titleRow}>
             <Text style={styles.modalTitle}>{t('roundTitle', { n: roundNo })}</Text>
-            {dealerName ? <Text style={styles.dealerText}>🃏 {t('dealsNow', { name: dealerName })}</Text> : null}
+            {dealerName ? <IconText icon="cards-outline" color={colors.primary} textStyle={styles.dealerText}>{t('dealsNow', { name: dealerName })}</IconText> : null}
           </View>
           {landscape && keyboardH > 0 ? null : <Text style={styles.help}>{game.mode === 'up' ? t('roundHelpUp') : t('roundHelpDown')}</Text>}
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 10 }} keyboardShouldPersistTaps="handled">

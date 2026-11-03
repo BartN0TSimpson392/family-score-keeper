@@ -9,6 +9,7 @@ import { useI18n } from '@/i18n';
 import { Avatar, BigButton, Body, ErrorText, Field, H1, Screen, SmallButton, TopBar } from '@/ui/components';
 import { rulesLine } from '@/ui/format';
 import { colors } from '@/ui/theme';
+import { Icon, IconText } from '@/ui/Icon';
 
 const MAX_PLAYERS = 8;
 const MAX_TEAMS = 4;
@@ -312,7 +313,7 @@ export default function Setup() {
                       <Text style={[styles.teamBadgeText, team > 0 && { color: colors.cream }]}>{team > 0 ? t('teamN', { n: team }) : '—'}</Text>
                     </View>
                   ) : (
-                    <View style={[styles.check, on && styles.checkOn]}>{on ? <Text style={styles.checkMark}>✓</Text> : null}</View>
+                    <View style={[styles.check, on && styles.checkOn]}>{on ? <Icon name="check" size={22} color={colors.cream} /> : null}</View>
                   )}
                 </Pressable>
               );
@@ -340,7 +341,7 @@ export default function Setup() {
             {!quick ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.section}>🃏 {t('trackDealer')}</Text>
+                <IconText icon="cards-outline" color={colors.ink} textStyle={styles.section}>{t('trackDealer')}</IconText>
                 <Body style={{ fontSize: 17, lineHeight: 23 }}>{t('trackDealerSub')}</Body>
               </View>
               <Switch value={dealer} onValueChange={setDealer} accessibilityLabel={t('trackDealer')} trackColor={{ true: colors.teal }} />
@@ -366,7 +367,7 @@ export default function Setup() {
           ) : null}
           {serve ? (
             <View style={styles.dealerBox}>
-              <Text style={styles.section}>🏓 {t('firstServer')}</Text>
+              <IconText icon="table-tennis" color={colors.ink} textStyle={styles.section}>{t('firstServer')}</IconText>
               <View style={styles.chips}>
                 {playing.map((m) => {
                   const on = firstServerId === m.id;

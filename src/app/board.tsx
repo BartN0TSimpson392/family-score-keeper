@@ -18,7 +18,6 @@ const HEADER_PORTRAIT = 96;
 const SIDE = 20;
 const BOTTOM = 14;
 const GOLD = '#F2C94C';
-const TEAL = '#5BD1B0';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -41,7 +40,7 @@ export default function Board() {
 
   if (!game) return <Redirect href="/home" />;
 
-  const { scores, winnerUids, loserUids, leaders } = standings(game);
+  const { scores, winnerUids, loserUids } = standings(game);
   const dealerUid = dealerFor(game, game.rounds.length);
   const dealerSide = game.players.find((p) => p.uid === dealerUid || p.members?.some((m) => m.uid === dealerUid))?.uid;
   const dealerLabel = game.teams ? personName(game, dealerUid) ?? t('dealerBadge') : t('dealerBadge');
@@ -77,7 +76,8 @@ export default function Board() {
           <Text style={[styles.sub, !portrait && { flex: 1 }]} numberOfLines={portrait ? 2 : 1}>{targetLine(game, t)}</Text>
         </View>
         <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('close')} style={styles.close} hitSlop={10}>
-          <Text style={styles.closeText}>✕ {t('close')}</Text>
+          <MaterialCommunityIcons name="close" size={22} color="#FFFFFF" />
+          <Text style={styles.closeText}>{t('close')}</Text>
         </Pressable>
       </View>
 
@@ -85,7 +85,6 @@ export default function Board() {
         {boxW > 0
           ? game.players.map((p) => {
               const isWin = winnerUids.includes(p.uid);
-              const isLead = leaders.includes(p.uid);
               const isLose = loserUids.includes(p.uid);
               // Whoever deals (or serves) gets the gold frame and a badge. Leading and winning are shown by the crown and trophy only.
               const badge = p.uid === dealerSide ? { icon: 'cards-outline' as const, text: dealerLabel } : p.uid === serverUid ? { icon: 'table-tennis' as const, text: t('serving') } : null;
@@ -94,12 +93,10 @@ export default function Board() {
                 ? { icon: 'trophy-outline' as const, color: GOLD }
                 : isLose
                   ? { icon: 'skull-outline' as const, color: '#F09595' }
-                  : isLead
-                    ? { icon: 'crown-outline' as const, color: TEAL }
-                    : null;
+                  : null;
               const compact = cardH < 150;
               const avatarSize = compact ? clamp(cardH * 0.5, 36, 64) : clamp(Math.min(cardW * 0.28, cardH * 0.45), 44, 96);
-              const nameSize = clamp(avatarSize * 0.3, 18, 30);
+              const nameSize = clamp(avatarSize * 0.42, 20, 40);
               const subSize = clamp(avatarSize * 0.17, 12, 18);
               const scoreSize = Math.max(36, Math.min(cardH * (compact ? 0.5 : 0.45), cardW * (compact ? 0.3 : portrait ? 0.3 : 0.4)));
               const avatar = (
@@ -173,7 +170,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: SIDE },
   title: { flexShrink: 1, fontWeight: '800', fontSize: 28, color: '#FFFFFF' },
   sub: { flex: 1, fontSize: 20, color: '#AEB8D0' },
-  close: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 2, borderColor: '#AEB8D0', justifyContent: 'center' },
+  close: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 2, borderColor: '#AEB8D0', flexDirection: 'row', alignItems: 'center', gap: 6 },
   closeText: { fontWeight: '700', fontSize: 18, color: '#FFFFFF' },
   area: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignContent: 'flex-start', gap: GAP, paddingHorizontal: SIDE, paddingBottom: BOTTOM },
   card: { borderRadius: 24, backgroundColor: '#1B2440', borderWidth: 4, borderColor: '#1B2440', paddingHorizontal: 14, paddingVertical: 10, justifyContent: 'space-between' },

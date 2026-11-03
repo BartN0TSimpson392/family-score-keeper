@@ -6,6 +6,7 @@ import { WebView } from 'react-native-webview';
 import { useI18n } from '@/i18n';
 import { BigButton } from '@/ui/components';
 import { colors } from '@/ui/theme';
+import { Icon } from '@/ui/Icon';
 
 /** Spotify's own player in a small web page. It asks the player to start by itself as soon as it is ready. */
 function pageFor(trackId: string): string {
@@ -30,7 +31,7 @@ export default function Victory() {
   return (
     <SafeAreaView style={styles.page}>
       <View style={styles.top}>
-        <Text style={styles.trophy}>🏆</Text>
+        <Icon name="trophy-outline" size={84} color="#F2C94C" />
         {name ? <Text style={styles.name}>{name}</Text> : null}
         <Text style={styles.sub}>{t('victoryWins')}</Text>
       </View>

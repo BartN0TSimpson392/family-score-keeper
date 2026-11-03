@@ -6,6 +6,7 @@ import { leaderboard, myRecord, partners, scoreStats, versus, type Result, type 
 import { useI18n } from '@/i18n';
 import { Avatar, Body, H1, Screen, TopBar } from '@/ui/components';
 import { colors } from '@/ui/theme';
+import { IconText } from '@/ui/Icon';
 
 /** Your record against any family member, in one game or in all of them. */
 export default function Stats() {
@@ -98,7 +99,13 @@ export default function Stats() {
               <Tile label={t('winRate')} value={tally.winRate == null ? dash : `${tally.winRate}%`} />
             </View>
 
-            {streak ? <Text style={styles.streak}>{streak.type === 'win' ? '🔥 ' + t('streakWin', { n: streak.n }) : t('streakLoss', { n: streak.n })}</Text> : null}
+            {streak ? (
+              streak.type === 'win' ? (
+                <IconText icon="fire" color="#E8590C" textStyle={styles.streak}>{t('streakWin', { n: streak.n })}</IconText>
+              ) : (
+                <Text style={styles.streak}>{t('streakLoss', { n: streak.n })}</Text>
+              )
+            ) : null}
 
             <View style={{ gap: 6 }}>
               <Text style={styles.label}>{t('last5')}</Text>

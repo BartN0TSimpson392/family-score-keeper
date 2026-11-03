@@ -6,6 +6,7 @@ import { useI18n } from '@/i18n';
 import { BigButton, Body, ErrorText, H1, Screen } from '@/ui/components';
 import { PhotoPicker } from '@/ui/PhotoPicker';
 import { colors } from '@/ui/theme';
+import { Icon, type IconName } from '@/ui/Icon';
 
 /** Shown to someone who joined with the code and is waiting for an admin to say yes. */
 export default function Waiting() {
@@ -49,9 +50,9 @@ export default function Waiting() {
     }
   };
 
-  const badge = (bg: string, symbol: string) => (
+  const badge = (bg: string, symbol: IconName) => (
     <View style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 44 }}>{symbol}</Text>
+      <Icon name={symbol} size={48} color={colors.cream} />
     </View>
   );
 
@@ -59,7 +60,7 @@ export default function Waiting() {
     return (
       <Screen bottom={<BigButton label={t('startOver')} onPress={startOver} />}>
         <ScrollView contentContainerStyle={{ gap: 16, paddingTop: 40 }}>
-          {badge(colors.danger, '✋')}
+          {badge(colors.danger, 'hand-back-right-outline')}
           <H1>{t('declinedH')}</H1>
           <Body>{t('declinedBody')}</Body>
         </ScrollView>
@@ -77,7 +78,7 @@ export default function Waiting() {
       }
     >
       <ScrollView contentContainerStyle={{ gap: 16, paddingTop: 40 }}>
-        {badge(colors.teal, '⏳')}
+        {badge(colors.teal, 'timer-sand')}
         <H1>{t('waitingH')}</H1>
         <Body>{t('waitingBody')}</Body>
         {status === 'waiting' ? <Body style={{ color: colors.ink, fontWeight: '700' }}>{t('stillWaiting')}</Body> : null}
