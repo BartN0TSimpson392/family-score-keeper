@@ -60,7 +60,6 @@ export default function Victory() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.ink, paddingHorizontal: 16 },
   top: { alignItems: 'center', paddingTop: 24, gap: 6 },
-  trophy: { fontSize: 72 },
   name: { fontSize: 34, fontWeight: '800', color: colors.cream, textAlign: 'center' },
   sub: { fontSize: 20, color: colors.cream, opacity: 0.8 },
   player: { marginTop: 24, gap: 10 },

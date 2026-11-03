@@ -416,5 +416,4 @@ const styles = StyleSheet.create({
   checkOn: { backgroundColor: colors.teal, borderColor: colors.teal },
   teamBadge: { minWidth: 92, minHeight: 40, paddingHorizontal: 10, borderRadius: 20, borderWidth: 2.5, borderColor: colors.inputBorder, alignItems: 'center', justifyContent: 'center' },
   teamBadgeText: { fontWeight: '800', fontSize: 17, color: colors.muted },
-  checkMark: { color: colors.cream, fontWeight: '800', fontSize: 20 },
 });
