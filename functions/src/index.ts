@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { initializeApp } from 'firebase-admin/app';
-import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
+import { FieldValue, getFirestore, type DocumentReference } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
 
 initializeApp();
@@ -90,4 +92,119 @@ export const lookupCode = onCall({ region: 'us-central1', maxInstances: 10 }, as
     return snap.exists ? { familyId: String(snap.data()?.familyId ?? '') } : null;
   });
   return { familyId: hit ? hit.familyId : null };
+});
+
+/* ------------------------------------------------------------------------------------------------
+ * Deleting data.
+ *
+ * The security rules never let a phone delete a member or a family, so these two run on the server. They let a
+ * person delete their own data, and an admin delete the whole family (Apple requires an in-app way to do this).
+ * ---------------------------------------------------------------------------------------------- */
+const FAMILY_ID = /^[A-Za-z0-9]{10,40}$/;
+
+type MemberData = { isAdmin?: boolean; removed?: boolean; pending?: boolean };
+type NamedPlayer = { uid: string; name: string; members?: { uid: string; name: string }[] };
+
+function familyIdFrom(request: CallableRequest): string {
+  const id = String(request.data?.familyId ?? '');
+  if (!FAMILY_ID.test(id)) throw new HttpsError('invalid-argument', 'That is not a family.');
+  return id;
+}
+
+async function deleteFiles(prefix: string): Promise<void> {
+  try {
+    await getStorage().bucket().deleteFiles({ prefix });
+  } catch (e) {
+    console.warn('Could not delete files', prefix, e);
+  }
+}
+
+async function deleteAuthUser(uid: string): Promise<void> {
+  try {
+    await getAuth().deleteUser(uid);
+  } catch (e) {
+    if ((e as { code?: string })?.code !== 'auth/user-not-found') console.warn('Could not delete the account', e);
+  }
+}
+
+async function loadFamily(fid: string) {
+  const famRef = db.collection('families').doc(fid);
+  const [fam, memberSnap] = await Promise.all([famRef.get(), famRef.collection('members').get()]);
+  const members = memberSnap.docs.map((d) => ({ id: d.id, ...(d.data() as MemberData) }));
+  const active = members.filter((m) => !m.removed && !m.pending);
+  const adminUid = String(fam.data()?.adminUid ?? '');
+  const admins = active.filter((m) => m.isAdmin || m.id === adminUid);
+  return { famRef, exists: fam.exists, adminUid, members, active, admins };
+}
+
+/** Removes the family, its codes, all its documents and all its files. */
+async function wipeFamily(fid: string, famRef: DocumentReference): Promise<void> {
+  const codes = await db.collection('codes').where('familyId', '==', fid).get();
+  await Promise.all(codes.docs.map((d) => d.ref.delete()));
+  await db.recursiveDelete(famRef);
+  await deleteFiles(`families/${fid}/`);
+}
+
+/** Saved games keep the family's history, but a deleted person's name is replaced. */
+async function anonymizeGames(fid: string, uid: string, anonName: string): Promise<void> {
+  const snap = await db.collection('families').doc(fid).collection('games').where('playerUids', 'array-contains', uid).get();
+  let batch = db.batch();
+  let n = 0;
+  for (const d of snap.docs) {
+    const players = ((d.data().players ?? []) as NamedPlayer[]).map((p) => ({
+      ...p,
+      ...(p.uid === uid ? { name: anonName } : {}),
+      ...(p.members ? { members: p.members.map((m) => (m.uid === uid ? { ...m, name: anonName } : m)) } : {}),
+    }));
+    batch.update(d.ref, { players });
+    n += 1;
+    if (n % 400 === 0) {
+      await batch.commit();
+      batch = db.batch();
+    }
+  }
+  if (n % 400 !== 0) await batch.commit();
+}
+
+/** A person deletes their own data: name, selfie and access. Past games stay, under a neutral name. */
+export const deleteMyData = onCall({ region: 'us-central1', maxInstances: 10 }, async (request) => {
+  const uid = signedIn(request);
+  const fid = familyIdFrom(request);
+  const anonName = String(request.data?.anonName ?? '').trim().slice(0, 40) || 'Former player';
+
+  const f = await loadFamily(fid);
+  const mine = f.members.find((m) => m.id === uid);
+  if (f.exists && mine) {
+    const isActive = !mine.removed && !mine.pending;
+    const others = f.active.filter((m) => m.id !== uid);
+    if (isActive && others.length === 0) {
+      // The last person leaving: there is nothing left to keep.
+      await wipeFamily(fid, f.famRef);
+      await deleteAuthUser(uid);
+      return { ok: true, familyDeleted: true };
+    }
+    const otherAdmins = f.admins.filter((m) => m.id !== uid);
+    if (isActive && f.admins.some((m) => m.id === uid) && otherAdmins.length === 0) {
+      throw new HttpsError('failed-precondition', 'last-admin');
+    }
+    // If the person who created the family leaves, the role passes to another admin.
+    if (f.adminUid === uid && otherAdmins.length > 0) await f.famRef.update({ adminUid: otherAdmins[0].id });
+    await anonymizeGames(fid, uid, anonName);
+    await deleteFiles(`families/${fid}/profiles/${uid}-`);
+    await f.famRef.collection('members').doc(uid).delete();
+  }
+  await deleteAuthUser(uid);
+  return { ok: true, familyDeleted: false };
+});
+
+/** An admin deletes the whole family for everyone. */
+export const deleteFamily = onCall({ region: 'us-central1', maxInstances: 10 }, async (request) => {
+  const uid = signedIn(request);
+  const fid = familyIdFrom(request);
+  const f = await loadFamily(fid);
+  if (!f.exists) return { ok: true };
+  if (!f.admins.some((m) => m.id === uid)) throw new HttpsError('permission-denied', 'Only an admin can delete the family.');
+  await wipeFamily(fid, f.famRef);
+  await deleteAuthUser(uid);
+  return { ok: true };
 });

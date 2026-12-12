@@ -299,6 +299,21 @@ const pl: Record<string, string> = {
   playSong: 'Odtwórz piosenkę zwycięstwa',
   victoryWins: 'wygrywa!',
   victoryHint: 'Jeśli piosenka nie ruszy sama, naciśnij odtwarzanie.',
+  deleteDataH: 'Twoje dane',
+  deleteMyDataBtn: 'Usuń moje dane',
+  deleteMyDataH: 'Usunąć Twoje dane?',
+  deleteMyDataSure: 'Twoje imię, zdjęcie i dostęp do tej rodziny zostaną usunięte. Gry, w których grałeś lub grałaś, zostaną w historii rodziny jako „{name}”. Tego nie można cofnąć.',
+  formerPlayer: 'Były gracz',
+  deleteFamilyBtn: 'Usuń tę rodzinę',
+  deleteFamilyH: 'Usunąć całą rodzinę?',
+  deleteFamilySure: 'Wszystkie osoby, zdjęcia i zapisane gry zostaną usunięte dla wszystkich. Tego nie można cofnąć.',
+  deleteDataFailed: 'Nie udało się usunąć. Sprawdź internet i spróbuj ponownie.',
+  lastAdminBlock: 'Jesteś jedynym administratorem. Najpierw mianuj kogoś innego administratorem albo usuń całą rodzinę.',
+  onlyAdminH: 'Jesteś jedynym administratorem',
+  onlyAdminSub: 'Jeśli zgubisz lub wymienisz telefon, nikt nie będzie mógł zatwierdzać nowych osób ani zmieniać rodziny. Mianuj zaufaną osobę drugim administratorem.',
+  memberLimitReached: 'Ta rodzina osiągnęła limit członków.',
+  gameLimitH: 'Osiągnięto darmowy limit',
+  gameLimitSub: 'Darmowe rodziny mogą zapisać {count} gier. Odblokuj Pakiet Rodzinny, aby zachować każdą grę.',
 };
 
 export default pl as unknown as Dict;

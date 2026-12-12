@@ -4,6 +4,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { dealerFor, personName, serverFor, standings, useGame } from '@/data/game';
+import { FREE_SAVED_GAMES } from '@/data/entitlement';
 import { songFor } from '@/data/songs';
 import { useFamily } from '@/data/store';
 import { useI18n } from '@/i18n';
@@ -85,8 +86,11 @@ export default function Play() {
       await saveGame(game);
       await leaveTo('/history');
     } catch (e) {
-      console.warn('Could not save the game', (e as { code?: string })?.code ?? e);
-      Alert.alert(t('saveFailed'));
+      const code = (e as { code?: string })?.code;
+      console.warn('Could not save the game', code ?? e);
+      // The free limit only applies once the paywall is on. The game stays here, so nothing is lost.
+      if (code === 'app/game-limit') Alert.alert(t('gameLimitH'), t('gameLimitSub', { count: FREE_SAVED_GAMES }));
+      else Alert.alert(t('saveFailed'));
     } finally {
       setSaving(false);
     }

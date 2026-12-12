@@ -11,10 +11,10 @@ import { IconText } from '@/ui/Icon';
 export default function Family() {
   const router = useRouter();
   const { t, plural, lang } = useI18n();
-  const { session, setMyPhoto, setMySong, clearMySong, pendingMembers, approveMember, declineMember, members, codeFor, signOut, creatorUid, makeAdmin, removeMember } = useFamily();
+  const { session, setMyPhoto, setMySong, clearMySong, pendingMembers, approveMember, declineMember, members, codeFor, signOut, creatorUid, makeAdmin, removeMember, deleteMyData, deleteFamily } = useFamily();
   const [photoError, setPhotoError] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [actionError, setActionError] = useState(false);
+  const [actionError, setActionError] = useState<'' | 'failed' | 'limit'>('');
   const [songText, setSongText] = useState('');
   const [songMsg, setSongMsg] = useState<'' | 'saved' | 'invalid' | 'failed'>('');
   const [songBusy, setSongBusy] = useState(false);
@@ -23,12 +23,33 @@ export default function Family() {
 
   const words = codeFor(lang).join(' ');
   const run = (p: Promise<void>) => {
-    setActionError(false);
+    setActionError('');
     p.catch((e) => {
-      console.warn('Action failed', (e as { code?: string })?.code ?? e);
-      setActionError(true);
+      const code = (e as { code?: string })?.code;
+      console.warn('Action failed', code ?? e);
+      setActionError(code === 'app/member-limit' ? 'limit' : 'failed');
     });
   };
+
+  const goToStart = () => {
+    router.dismissAll();
+    router.replace('/welcome');
+  };
+  const deleteFailed = (e: unknown) => {
+    const code = (e as { code?: string })?.code;
+    console.warn('Could not delete', code ?? e);
+    Alert.alert(code === 'functions/failed-precondition' ? t('lastAdminBlock') : t('deleteDataFailed'));
+  };
+  const confirmDeleteMe = () =>
+    Alert.alert(t('deleteMyDataH'), t('deleteMyDataSure', { name: t('formerPlayer') }), [
+      { text: t('cancel'), style: 'cancel' },
+      { text: t('deleteMyDataBtn'), style: 'destructive', onPress: () => deleteMyData(t('formerPlayer')).then(goToStart).catch(deleteFailed) },
+    ]);
+  const confirmDeleteFamily = () =>
+    Alert.alert(t('deleteFamilyH'), t('deleteFamilySure'), [
+      { text: t('cancel'), style: 'cancel' },
+      { text: t('deleteFamilyBtn'), style: 'destructive', onPress: () => deleteFamily().then(goToStart).catch(deleteFailed) },
+    ]);
 
   const confirmRemove = (id: string, name: string) =>
     Alert.alert(t('removeH', { name }), t('removeSure'), [
@@ -59,6 +80,13 @@ export default function Family() {
           <Body>{plural('peopleCount', members.length)}</Body>
         </View>
 
+        {session.isAdmin && members.length >= 2 && members.filter((m) => m.isAdmin).length === 1 ? (
+          <View style={styles.card}>
+            <Text style={styles.cardLabel}>{t('onlyAdminH')}</Text>
+            <Text style={styles.note}>{t('onlyAdminSub')}</Text>
+          </View>
+        ) : null}
+
         {session.isAdmin && pendingMembers.length > 0 ? (
           <View style={styles.pending}>
             <Text style={styles.pendingHead}>{t('pendingH')}</Text>
@@ -80,7 +108,7 @@ export default function Family() {
             ))}
           </View>
         ) : null}
-        {actionError ? <Text style={[styles.note, { color: colors.danger }]}>{t('approveFailed')}</Text> : null}
+        {actionError ? <Text style={[styles.note, { color: colors.danger }]}>{actionError === 'limit' ? t('memberLimitReached') : t('approveFailed')}</Text> : null}
 
         <View style={styles.card}>
           <Text style={styles.cardLabel}>{t('familyCode')}</Text>
@@ -188,6 +216,10 @@ export default function Family() {
         </View>
 
         <SmallButton label={t('signOut')} style={{ minHeight: 60, borderColor: colors.inputBorder }} onPress={confirmSignOut} />
+
+        <Text style={styles.section}>{t('deleteDataH')}</Text>
+        <SmallButton label={t('deleteMyDataBtn')} style={{ minHeight: 56, borderColor: colors.danger }} onPress={confirmDeleteMe} />
+        {session.isAdmin ? <SmallButton label={t('deleteFamilyBtn')} style={{ minHeight: 56, borderColor: colors.danger }} onPress={confirmDeleteFamily} /> : null}
       </ScrollView>
     </Screen>
   );
