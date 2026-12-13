@@ -43,9 +43,12 @@ service cloud.firestore {
 
     match /families/{fid} {
       allow read: if isMember(fid);
-      allow create: if signedIn() && request.resource.data.adminUid == request.auth.uid;
-      // Admins can rename the family and change its code, but never change who created it.
-      allow update: if isAdmin(fid) && request.resource.data.adminUid == resource.data.adminUid;
+      // `seats` and `premium` (what the family has paid for) are written only by the server, never by a phone.
+      allow create: if signedIn() && request.resource.data.adminUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['name', 'adminUid', 'codeKey', 'createdAt']);
+      // Admins can rename the family and change its code, but never change who created it or what it has paid for.
+      allow update: if isAdmin(fid) && request.resource.data.adminUid == resource.data.adminUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'codeKey']);
       allow delete: if false;
 
       match /members/{uid} {

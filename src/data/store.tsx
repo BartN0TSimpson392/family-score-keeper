@@ -3,11 +3,12 @@ import { collection, deleteDoc, deleteField, doc, getDoc, getDocFromServer, onSn
 import { httpsCallable } from 'firebase/functions';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { db, ensureSignedIn, functions } from '@/firebase';
+import { auth, db, ensureSignedIn, functions } from '@/firebase';
 import { deleteByUrl, uploadFile } from '@/firebase/storage';
 import type { Lang } from '@/i18n';
 import { TINTS } from '@/ui/theme';
 import { newCodeKey, parseCode, wordsFor } from './codes';
+import { FREE_MEMBER_LIMIT, FREE_SAVED_GAMES, PAYWALL_ENABLED } from './entitlement';
 import { lookupTitle, parseSpotifyTrack } from './songs';
 import { settle, standings, winnersOf } from './live';
 import type { LiveGame, Member, SavedGame, Session } from './types';
@@ -55,11 +56,16 @@ export type FamilyStore = {
   saveGame: (g: LiveGame) => Promise<void>;
   /** Deletes a saved game (allowed for whoever saved it, and for admins). */
   deleteGame: (id: string) => Promise<void>;
+  /** Deletes this person's name, selfie and access (their past games stay under `anonName`). Rejects with code "functions/failed-precondition" when they are the only admin. */
+  deleteMyData: (anonName: string) => Promise<void>;
+  /** Admins only: deletes the whole family for everyone. */
+  deleteFamily: () => Promise<void>;
   signOut: () => void;
 };
 
 type Base = { signedIn: boolean; userName: string; uid: string; familyId: string; pending?: boolean };
-type FamilyDoc = { name: string; adminUid: string; codeKey: string };
+/** `seats` and `premium` are only ever written by the server (see firestore.rules). */
+type FamilyDoc = { name: string; adminUid: string; codeKey: string; seats?: number; premium?: boolean };
 
 const SESSION_KEY = 'fsk.session';
 const emptyBase: Base = { signedIn: false, userName: '', uid: '', familyId: '' };
@@ -215,7 +221,16 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
     await updateDoc(doc(db, 'families', fid, 'members', uid), patch);
   }, []);
   const makeAdmin = useCallback((uid: string) => setMemberField(uid, { isAdmin: true }), [setMemberField]);
-  const approveMember = useCallback((uid: string) => setMemberField(uid, { pending: false }), [setMemberField]);
+  const approveMember = useCallback(
+    async (uid: string) => {
+      // Only enforced once the paywall is switched on (see entitlement.ts).
+      if (PAYWALL_ENABLED && members.length >= (family?.seats ?? FREE_MEMBER_LIMIT)) {
+        throw Object.assign(new Error('Member limit reached'), { code: 'app/member-limit' });
+      }
+      await setMemberField(uid, { pending: false });
+    },
+    [setMemberField, members.length, family?.seats],
+  );
   const declineMember = useCallback((uid: string) => setMemberField(uid, { removed: true, pending: false }), [setMemberField]);
   const removeMember = useCallback((uid: string) => setMemberField(uid, { removed: true }), [setMemberField]);
 
@@ -358,6 +373,10 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Could not check; try to save anyway.
     }
+    // Only enforced once the paywall is switched on (see entitlement.ts). The game stays on this phone, nothing is lost.
+    if (PAYWALL_ENABLED && !family?.premium && games.length >= FREE_SAVED_GAMES) {
+      throw Object.assign(new Error('Free game limit reached'), { code: 'app/game-limit' });
+    }
     const { scores } = standings(g);
     const saved: Omit<SavedGame, 'id'> = {
       gameKey: g.gameKey,
@@ -385,13 +404,35 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
       winnerUids: winnersOf(g),
     };
     await setDoc(ref, saved);
-  }, []);
+  }, [family?.premium, games.length]);
 
   const deleteGame = useCallback<FamilyStore['deleteGame']>(async (id) => {
     const { familyId } = baseRef.current;
     if (!familyId) return;
     await deleteDoc(doc(db, 'families', familyId, 'games', id));
   }, []);
+
+  // Deleting people and families is done by the server, because the security rules do not allow it from a phone.
+  const deleteMyData = useCallback<FamilyStore['deleteMyData']>(
+    async (anonName) => {
+      const { familyId } = baseRef.current;
+      if (!familyId) return;
+      await ensureSignedIn();
+      await httpsCallable(functions, 'deleteMyData')({ familyId, anonName });
+      setBase(emptyBase);
+      await auth.signOut().catch(() => {});
+    },
+    [setBase],
+  );
+
+  const deleteFamily = useCallback<FamilyStore['deleteFamily']>(async () => {
+    const { familyId } = baseRef.current;
+    if (!familyId) return;
+    await ensureSignedIn();
+    await httpsCallable(functions, 'deleteFamily')({ familyId });
+    setBase(emptyBase);
+    await auth.signOut().catch(() => {});
+  }, [setBase]);
 
   const value = useMemo<FamilyStore>(() => {
     const session: Session = {
@@ -424,9 +465,11 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
       games,
       saveGame,
       deleteGame,
+      deleteMyData,
+      deleteFamily,
       signOut: () => setBase(emptyBase),
     };
-  }, [base, family, rawMembers, selfDoc, ready, members, pendingMembers, createFamily, joinFamily, lookupCode, setMyPhoto, setMySong, clearMySong, refreshRequest, approveMember, declineMember, makeAdmin, removeMember, newCode, games, saveGame, deleteGame, setBase]);
+  }, [base, family, rawMembers, selfDoc, ready, members, pendingMembers, createFamily, joinFamily, lookupCode, setMyPhoto, setMySong, clearMySong, refreshRequest, approveMember, declineMember, makeAdmin, removeMember, newCode, games, saveGame, deleteGame, deleteMyData, deleteFamily, setBase]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
