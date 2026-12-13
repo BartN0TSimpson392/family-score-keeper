@@ -58,17 +58,12 @@ export default function Family() {
       { text: t('removeBtn'), style: 'destructive', onPress: () => run(removeMember(id)) },
     ]);
 
-  // Signing out erases this phone's identity, so the warning says plainly what is lost, and says more to admins.
-  const otherAdmins = members.filter((m) => m.isAdmin && m.id !== session.uid).length;
-  const confirmSignOut = () => {
-    const body = session.isAdmin
-      ? t('signOutSureAdmin') + (otherAdmins === 0 ? `\n\n${t('signOutOnlyAdmin')}` : '')
-      : t('signOutSure');
-    Alert.alert(t('signOutH'), body, [
+  // Signing out only returns this phone to the start screen. The phone keeps its sign-in, so joining again with the family code brings the same person back.
+  const confirmSignOut = () =>
+    Alert.alert(t('signOutH'), t('signOutSure'), [
       { text: t('cancel'), style: 'cancel' },
       {
-        text: t('signOutAnyway'),
-        style: 'destructive',
+        text: t('signOut'),
         onPress: () => {
           signOut();
           router.dismissAll();
@@ -76,7 +71,6 @@ export default function Family() {
         },
       },
     ]);
-  };
 
   return (
     <Screen>
