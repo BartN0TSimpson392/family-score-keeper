@@ -254,7 +254,8 @@ export const createRecoveryKey = onCall({ region: 'us-central1', maxInstances: 1
   if (!f.exists || !f.admins.some((m) => m.id === uid)) throw new HttpsError('permission-denied', 'Only an admin can make a recovery key.');
   const key = makeRecoveryKey();
   const now = Date.now();
-  await f.famRef.collection('private').doc('recovery').set({ hash: hashRecoveryKey(fid, key), createdAt: now, createdBy: uid, used: false });
+  // Hash the key the same way recoverAdmin will: letters and digits only, no dashes.
+  await f.famRef.collection('private').doc('recovery').set({ hash: hashRecoveryKey(fid, normalizeRecoveryKey(key) ?? ''), createdAt: now, createdBy: uid, used: false });
   await f.famRef.update({ recoveryKeySetAt: now });
   return { key };
 });
