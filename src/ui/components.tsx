@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LANGUAGES, useI18n } from '@/i18n';
 import { colors, sizes } from './theme';
+import { Icon, type IconName } from './Icon';
 
 /* ---------- Text ---------- */
 
@@ -134,11 +135,14 @@ export function SmallButton({
   onPress,
   tone = 'outline',
   style,
+  icon,
 }: {
   label: string;
   onPress: () => void;
   tone?: 'outline' | 'primary';
   style?: StyleProp<ViewStyle>;
+  /** An icon shown in front of the label. */
+  icon?: IconName;
 }) {
   const filled = tone === 'primary';
   return (
@@ -152,7 +156,14 @@ export function SmallButton({
         style,
       ]}
     >
-      <Text style={[styles.smallBtnText, { color: filled ? colors.cream : colors.teal }]}>{label}</Text>
+      {icon ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Icon name={icon} size={22} color={filled ? colors.cream : colors.teal} />
+          <Text style={[styles.smallBtnText, { color: filled ? colors.cream : colors.teal }]}>{label}</Text>
+        </View>
+      ) : (
+        <Text style={[styles.smallBtnText, { color: filled ? colors.cream : colors.teal }]}>{label}</Text>
+      )}
     </Pressable>
   );
 }

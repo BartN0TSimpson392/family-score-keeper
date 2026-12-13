@@ -2,6 +2,8 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useI18n } from '@/i18n';
 import { BigButton, Body, H1, LanguageToggle, Screen } from '@/ui/components';
+import { Icon } from '@/ui/Icon';
+import { colors } from '@/ui/theme';
 
 export default function Welcome() {
   const router = useRouter();
@@ -19,7 +21,7 @@ export default function Welcome() {
         <LanguageToggle />
       </View>
       <View style={styles.hero}>
-        <Text style={{ fontSize: 96 }}>🏆</Text>
+        <Icon name="trophy-outline" size={104} color={colors.primary} />
         <H1 style={styles.center}>{t('appName')}</H1>
         <Body style={[styles.center, { fontSize: 22, lineHeight: 30 }]}>{t('tagline')}</Body>
       </View>

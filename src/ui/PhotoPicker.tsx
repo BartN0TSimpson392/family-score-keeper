@@ -4,6 +4,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { useI18n } from '@/i18n';
 import { SmallButton } from './components';
 import { colors } from './theme';
+import { Icon } from './Icon';
 
 /** Round selfie picker. Front camera only: there is no photo library option, so the picture really is the person. */
 export function PhotoPicker({ uri, onChange, title, sub }: { uri?: string; onChange: (uri: string) => void; title?: string; sub?: string }) {
@@ -34,7 +35,7 @@ export function PhotoPicker({ uri, onChange, title, sub }: { uri?: string; onCha
           <Image source={{ uri }} style={styles.circle} />
         ) : (
           <View style={[styles.circle, styles.empty]}>
-            <Text style={{ fontSize: 34 }}>🤳</Text>
+            <Icon name="camera-outline" size={38} color={colors.soft} />
           </View>
         )}
         <View style={{ flex: 1, gap: 2 }}>

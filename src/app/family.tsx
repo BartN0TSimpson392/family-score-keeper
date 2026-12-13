@@ -6,6 +6,7 @@ import { useI18n } from '@/i18n';
 import { Avatar, Body, H1, LanguageToggle, Screen, SmallButton, TopBar } from '@/ui/components';
 import { PhotoPicker } from '@/ui/PhotoPicker';
 import { colors } from '@/ui/theme';
+import { IconText } from '@/ui/Icon';
 
 export default function Family() {
   const router = useRouter();
@@ -111,7 +112,7 @@ export default function Family() {
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.cardLabel}>🎵 {t('songH')}</Text>
+          <IconText icon="music-note" color={colors.teal} textStyle={styles.cardLabel}>{t('songH')}</IconText>
           <Text style={styles.note}>
             {members.find((m) => m.id === session.uid)?.songId
               ? t('songOf', { title: members.find((m) => m.id === session.uid)?.songTitle || 'Spotify' })

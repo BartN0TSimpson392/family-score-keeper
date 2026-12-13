@@ -7,6 +7,7 @@ import { Body, H1, Screen, TopBar } from '@/ui/components';
 import { SideAvatar } from '@/ui/SideAvatar';
 import { formatDate, rulesLine } from '@/ui/format';
 import { colors } from '@/ui/theme';
+import { Icon } from '@/ui/Icon';
 
 /** Every finished game, newest first, with a filter for one game (like Blackjack). */
 export default function History() {
@@ -61,9 +62,10 @@ export default function History() {
               {g.players.map((p) => (
                 <View key={p.uid} style={styles.playerRow}>
                   <SideAvatar name={p.name} tint={p.tint} photoUri={photoOf(p.uid)} members={p.members} photoOf={photoOf} size={36} />
-                  <Text style={[styles.pName, g.winnerUids.includes(p.uid) && { color: colors.ink }]} numberOfLines={1}>
-                    {g.winnerUids.includes(p.uid) ? '🏆 ' : ''}{p.name}
-                  </Text>
+                  <View style={styles.nameRow}>
+                    <Text style={[styles.pName, g.winnerUids.includes(p.uid) && { color: colors.ink }]} numberOfLines={1}>{p.name}</Text>
+                    {g.winnerUids.includes(p.uid) ? <Icon name="trophy-outline" size={20} color='#B07D00' /> : null}
+                  </View>
                   <Text style={styles.pScore}>{p.score}</Text>
                 </View>
               ))}
@@ -94,6 +96,7 @@ const styles = StyleSheet.create({
   date: { fontSize: 16, color: colors.muted },
   rules: { fontSize: 17, color: colors.muted },
   playerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  pName: { flex: 1, fontWeight: '600', fontSize: 20, color: colors.muted },
+  nameRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pName: { flexShrink: 1, fontWeight: '600', fontSize: 20, color: colors.muted },
   pScore: { fontWeight: '800', fontSize: 24, color: colors.ink },
 });
