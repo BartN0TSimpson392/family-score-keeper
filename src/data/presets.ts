@@ -47,15 +47,10 @@ export const PRESETS: Preset[] = [
   up('rummy500', 'Rummy 500', 'cards', 500, 'solo', 2, 8, true),
   up('ginrummy', 'Gin Rummy', 'cards', 100, 'solo', 2, 2, true),
   up('cribbage', 'Cribbage', 'cards', 121, 'either', 2, 4, true),
-  up('uno', 'Uno', 'cards', 500, 'solo', 2, 8, true),
   up('blackjack', 'Blackjack', 'cards', null, 'solo', 2, 8, true),
   // Dice games
-  up('yahtzee', 'Yahtzee', 'dice', null, 'solo', 1, 8),
   up('farkle', 'Farkle', 'dice', 10000, 'solo', 2, 8),
   // Board games
-  up('scrabble', 'Scrabble', 'board', null, 'either', 2, 4),
-  up('catan', 'Catan', 'board', 10, 'solo', 3, 4),
-  up('tickettoride', 'Ticket to Ride', 'board', null, 'solo', 2, 5),
   up('dominoes', 'Dominoes', 'board', 100, 'either', 2, 4),
   up('backgammon', 'Backgammon', 'board', 7, 'solo', 2, 2),
   { id: 'darts501', name: 'Darts 501', cat: 'board', mode: 'down', start: 501, target: 0, sides: 'either', dealer: false, min: 2, max: 8 },
@@ -88,7 +83,6 @@ const TARGETS: Record<string, number[]> = {
   rummy500: [500, 1000],
   ginrummy: [100, 200],
   cribbage: [121, 61],
-  uno: [500, 250, 1000],
   farkle: [10000, 5000],
   dominoes: [100, 150, 200],
   backgammon: [7, 5, 3, 1],

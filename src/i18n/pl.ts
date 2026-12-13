@@ -113,7 +113,6 @@ const pl: Record<string, string> = {
   gamesH: 'Wybierz grę',
   manualTitle: 'Własna gra',
   manualSub: 'Dowolna gra: nazwij ją, wybierz graczy, zapisuj punkty',
-  premadeSoon: 'Gotowe karty wyników do kręgli podwórkowych, ping-ponga, Yahtzee i innych gier pojawią się wkrótce.',
 
   setupH: 'Nowa gra',
   fldGameName: 'Nazwa gry',
