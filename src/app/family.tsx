@@ -5,6 +5,7 @@ import { useFamily } from '@/data/store';
 import { useI18n } from '@/i18n';
 import { Avatar, Body, H1, LanguageToggle, Screen, SmallButton, TopBar } from '@/ui/components';
 import { PhotoPicker } from '@/ui/PhotoPicker';
+import { RecoveryKeyCard } from '@/ui/RecoveryKeyCard';
 import { colors } from '@/ui/theme';
 import { IconText } from '@/ui/Icon';
 
@@ -92,6 +93,8 @@ export default function Family() {
             <Text style={styles.note}>{t('onlyAdminSub')}</Text>
           </View>
         ) : null}
+
+        {session.isAdmin ? <RecoveryKeyCard /> : null}
 
         {session.isAdmin && pendingMembers.length > 0 ? (
           <View style={styles.pending}>

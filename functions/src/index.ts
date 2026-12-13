@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore, type DocumentReference } from 'firebase-admin/firestore';
@@ -45,11 +45,13 @@ function fresh(c: Counter | undefined, now: number): Counter {
 }
 
 /** Runs `lookup` (which returns what a code points to, or null for a wrong code) with guess counting around it. */
-async function guarded<T>(request: CallableRequest, lookup: () => Promise<T | null>): Promise<T | null> {
+type GuardOptions = { collection?: string; limits?: number[]; message?: string };
+
+async function guarded<T>(request: CallableRequest, lookup: () => Promise<T | null>, opts: GuardOptions = {}): Promise<T | null> {
   const now = Date.now();
   const ids = [`uid_${request.auth?.uid}`, addressId(clientAddress(request.rawRequest)), 'all'];
-  const limits = [MAX_WRONG_PER_ACCOUNT, MAX_WRONG_PER_ADDRESS, MAX_WRONG_ALL];
-  const refs = ids.map((id) => db.collection('joinAttempts').doc(id));
+  const limits = opts.limits ?? [MAX_WRONG_PER_ACCOUNT, MAX_WRONG_PER_ADDRESS, MAX_WRONG_ALL];
+  const refs = ids.map((id) => db.collection(opts.collection ?? 'joinAttempts').doc(id));
 
   const found = await lookup();
 
@@ -57,7 +59,7 @@ async function guarded<T>(request: CallableRequest, lookup: () => Promise<T | nu
   const counters = await db.getAll(...refs);
   const current = counters.map((s) => fresh(s.data() as Counter | undefined, now));
   if (current.some((c, i) => c.count >= limits[i])) {
-    throw new HttpsError('resource-exhausted', 'Too many wrong codes. Please try again in an hour.');
+    throw new HttpsError('resource-exhausted', opts.message ?? 'Too many wrong codes. Please try again in an hour.');
   }
 
   if (found) return found;
@@ -206,5 +208,90 @@ export const deleteFamily = onCall({ region: 'us-central1', maxInstances: 10 }, 
   if (!f.admins.some((m) => m.id === uid)) throw new HttpsError('permission-denied', 'Only an admin can delete the family.');
   await wipeFamily(fid, f.famRef);
   await deleteAuthUser(uid);
+  return { ok: true };
+});
+
+/* ------------------------------------------------------------------------------------------------
+ * Recovery key.
+ *
+ * Signing out (or losing a phone) erases a person's identity, so a family whose admins are all gone could never
+ * approve anyone again. An admin can make a recovery key and keep it somewhere safe. Someone who is waiting to be
+ * let in can then enter the key to become an admin.
+ *
+ * - The key is 20 random characters (about 99 bits), shown to the admin once. Only a one-way hash is kept, in
+ *   families/{id}/private/recovery, which no phone can read.
+ * - A key works once. Using it switches it off, and the new admin is asked to make a fresh one.
+ * - Wrong guesses are counted like wrong family codes, with stricter limits.
+ * ---------------------------------------------------------------------------------------------- */
+const KEY_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 31 symbols, no 0 O 1 I L
+const RECOVERY_LENGTH = 20;
+
+function makeRecoveryKey(): string {
+  let out = '';
+  while (out.length < RECOVERY_LENGTH) {
+    for (const byte of randomBytes(32)) {
+      // 248 = 31 x 8: skipping higher values keeps every symbol equally likely.
+      if (byte < 248 && out.length < RECOVERY_LENGTH) out += KEY_ALPHABET[byte % 31];
+    }
+  }
+  return (out.match(/.{5}/g) ?? []).join('-');
+}
+
+function normalizeRecoveryKey(raw: string): string | null {
+  const k = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return k.length === RECOVERY_LENGTH && [...k].every((c) => KEY_ALPHABET.includes(c)) ? k : null;
+}
+
+function hashRecoveryKey(fid: string, key: string): string {
+  return createHash('sha256').update(`family-score-keeper-recovery-v1:${fid}:${key}`).digest('hex');
+}
+
+/** An admin makes (or replaces) the family's recovery key. The key is returned once and never stored. */
+export const createRecoveryKey = onCall({ region: 'us-central1', maxInstances: 10 }, async (request) => {
+  const uid = signedIn(request);
+  const fid = familyIdFrom(request);
+  const f = await loadFamily(fid);
+  if (!f.exists || !f.admins.some((m) => m.id === uid)) throw new HttpsError('permission-denied', 'Only an admin can make a recovery key.');
+  const key = makeRecoveryKey();
+  const now = Date.now();
+  await f.famRef.collection('private').doc('recovery').set({ hash: hashRecoveryKey(fid, key), createdAt: now, createdBy: uid, used: false });
+  await f.famRef.update({ recoveryKeySetAt: now });
+  return { key };
+});
+
+/** Someone who asked to join (and is waiting) uses the recovery key to become an admin. */
+export const recoverAdmin = onCall({ region: 'us-central1', maxInstances: 10 }, async (request) => {
+  const uid = signedIn(request);
+  const fid = familyIdFrom(request);
+  const key = normalizeRecoveryKey(String(request.data?.key ?? ''));
+  if (!key) throw new HttpsError('invalid-argument', 'That is not a recovery key.');
+
+  const f = await loadFamily(fid);
+  const mine = f.members.find((m) => m.id === uid);
+  // The person must have asked to join (or already be in); someone an admin removed cannot use the key.
+  if (!f.exists || !mine || mine.removed) throw new HttpsError('failed-precondition', 'no-request');
+
+  const recRef = f.famRef.collection('private').doc('recovery');
+  const right = await guarded(
+    request,
+    async () => {
+      const d = (await recRef.get()).data();
+      if (!d || d.used === true || typeof d.hash !== 'string') return null;
+      const a = Buffer.from(d.hash, 'hex');
+      const b = Buffer.from(hashRecoveryKey(fid, key), 'hex');
+      return a.length === b.length && timingSafeEqual(a, b) ? { ok: true } : null;
+    },
+    { collection: 'recoveryAttempts', limits: [5, 10, 100], message: 'Too many wrong keys. Please try again in an hour.' },
+  );
+  if (!right) throw new HttpsError('permission-denied', 'wrong-key');
+
+  await db.runTransaction(async (tx) => {
+    const rec = await tx.get(recRef);
+    if (!rec.exists || rec.data()?.used === true) throw new HttpsError('permission-denied', 'wrong-key');
+    tx.update(recRef, { used: true, usedAt: Date.now(), usedBy: uid });
+    tx.update(f.famRef.collection('members').doc(uid), { pending: false, removed: false, isAdmin: true });
+    // If nobody is left who can run the family, this person also takes over as its owner.
+    tx.update(f.famRef, f.admins.length === 0 ? { adminUid: uid, recoveryKeySetAt: FieldValue.delete() } : { recoveryKeySetAt: FieldValue.delete() });
+  });
   return { ok: true };
 });
