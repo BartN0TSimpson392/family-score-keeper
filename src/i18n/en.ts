@@ -132,7 +132,6 @@ const en = {
   gamesH: 'Pick a game',
   manualTitle: 'Custom game',
   manualSub: 'Any game: name it, pick the players, keep score',
-  premadeSoon: 'Premade scorecards for Cornhole, Ping Pong, Yahtzee and more are coming.',
 
   // Game setup
   setupH: 'New game',
