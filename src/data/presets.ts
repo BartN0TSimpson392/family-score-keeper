@@ -60,7 +60,6 @@ export const PRESETS: Preset[] = [
   { ...up('pingpong', 'Ping Pong', 'lawn', 11, 'either', 2, 4), winBy: 2, scorer: 'tap', serve: true },
   { ...up('pickleball', 'Pickleball', 'lawn', 11, 'either', 2, 4), winBy: 2, scorer: 'tap' },
   { ...up('volleyball', 'Volleyball', 'lawn', 25, 'teams', 2, 8), winBy: 2, scorer: 'tap' },
-  { ...up('spikeball', 'Spikeball', 'lawn', 21, 'teams', 4, 4), winBy: 2, scorer: 'tap' },
   up('horseshoes', 'Horseshoes', 'lawn', 21, 'either', 2, 4),
   up('bocce', 'Bocce', 'lawn', 12, 'either', 2, 8),
   up('bowling', 'Bowling', 'lawn', null, 'solo', 1, 8),
@@ -90,7 +89,6 @@ const TARGETS: Record<string, number[]> = {
   pingpong: [11, 21],
   pickleball: [11, 15, 21],
   volleyball: [25, 15],
-  spikeball: [21, 11, 15],
   horseshoes: [21, 15],
   bocce: [12, 16, 21],
 };
