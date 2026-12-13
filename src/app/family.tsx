@@ -57,11 +57,16 @@ export default function Family() {
       { text: t('removeBtn'), style: 'destructive', onPress: () => run(removeMember(id)) },
     ]);
 
-  const confirmSignOut = () =>
-    Alert.alert(t('signOut'), t('signOutSure'), [
+  // Signing out erases this phone's identity, so the warning says plainly what is lost, and says more to admins.
+  const otherAdmins = members.filter((m) => m.isAdmin && m.id !== session.uid).length;
+  const confirmSignOut = () => {
+    const body = session.isAdmin
+      ? t('signOutSureAdmin') + (otherAdmins === 0 ? `\n\n${t('signOutOnlyAdmin')}` : '')
+      : t('signOutSure');
+    Alert.alert(t('signOutH'), body, [
       { text: t('cancel'), style: 'cancel' },
       {
-        text: t('signOut'),
+        text: t('signOutAnyway'),
         style: 'destructive',
         onPress: () => {
           signOut();
@@ -70,6 +75,7 @@ export default function Family() {
         },
       },
     ]);
+  };
 
   return (
     <Screen>

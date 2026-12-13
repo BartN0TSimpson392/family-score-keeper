@@ -93,7 +93,11 @@ const pl: Record<string, string> = {
   sendShort: 'Wyślij',
   newCodeBtn: 'Nowy kod',
   signOut: 'Wyloguj z tego telefonu',
-  signOutSure: 'Będziesz potrzebować kodu rodziny i zgody administratora, żeby wrócić.',
+  signOutH: 'Wylogować z tego telefonu?',
+  signOutSure: 'Wylogowanie usuwa Twoją tożsamość na tym telefonie. Aby wrócić, potrzebujesz kodu rodziny i ponownej zgody administratora. Twoje dotychczasowe gry nie połączą się z Tobą automatycznie. Zamknięcie aplikacji nie wylogowuje.',
+  signOutSureAdmin: 'Jesteś administratorem. Wylogowanie usuwa Twoją tożsamość na tym telefonie razem z uprawnieniami administratora. Aby wrócić, potrzebujesz kodu rodziny i zgody innego administratora. Twoje dotychczasowe gry nie połączą się z Tobą automatycznie. Zamknięcie aplikacji nie wylogowuje.',
+  signOutOnlyAdmin: 'Jesteś jedynym administratorem. Jeśli się wylogujesz, nikt nie będzie mógł Cię z powrotem zatwierdzić. Najpierw ustaw kogoś innego jako administratora.',
+  signOutAnyway: 'Wyloguj mimo to',
 
   newCodeH: 'Zrobić nowy kod?',
   nc1: 'Stary kod przestanie działać od razu.',
