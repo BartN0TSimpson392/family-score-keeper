@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useI18n } from '@/i18n';
-import { BigButton, Body, H1, LanguageToggle, Screen } from '@/ui/components';
+import { BigButton, Body, H1, Screen } from '@/ui/components';
 import { Icon } from '@/ui/Icon';
 import { colors } from '@/ui/theme';
 
@@ -17,9 +17,6 @@ export default function Welcome() {
         </View>
       }
     >
-      <View style={styles.langRow}>
-        <LanguageToggle />
-      </View>
       <View style={styles.hero}>
         <Icon name="trophy-outline" size={104} color={colors.primary} />
         <H1 style={styles.center}>{t('appName')}</H1>
@@ -30,7 +27,6 @@ export default function Welcome() {
 }
 
 const styles = StyleSheet.create({
-  langRow: { alignItems: 'flex-end', paddingTop: 12 },
   hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20 },
   center: { textAlign: 'center' },
 });
