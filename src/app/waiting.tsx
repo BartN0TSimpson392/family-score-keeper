@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
 import { useFamily } from '@/data/store';
 import { useI18n } from '@/i18n';
-import { BigButton, Body, ErrorText, H1, Screen } from '@/ui/components';
+import { BigButton, Body, ErrorText, Field, H1, Screen, SmallButton } from '@/ui/components';
 import { PhotoPicker } from '@/ui/PhotoPicker';
 import { colors } from '@/ui/theme';
 import { Icon, type IconName } from '@/ui/Icon';
@@ -12,11 +12,15 @@ import { Icon, type IconName } from '@/ui/Icon';
 export default function Waiting() {
   const router = useRouter();
   const { t } = useI18n();
-  const { session, setMyPhoto, signOut, refreshRequest } = useFamily();
+  const { session, setMyPhoto, signOut, refreshRequest, recoverAdmin } = useFamily();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [checking, setChecking] = useState(false);
   const [status, setStatus] = useState<'' | 'waiting' | 'missing' | 'error'>('');
+  const [showKey, setShowKey] = useState(false);
+  const [keyText, setKeyText] = useState('');
+  const [keyBusy, setKeyBusy] = useState(false);
+  const [keyError, setKeyError] = useState<'' | 'wrong' | 'locked' | 'missing' | 'failed'>('');
   if (!session.signedIn) return <Redirect href="/welcome" />;
   if (!session.pending) return <Redirect href="/home" />;
 
@@ -47,6 +51,22 @@ export default function Waiting() {
       setStatus('error');
     } finally {
       setChecking(false);
+    }
+  };
+
+  const submitKey = async () => {
+    if (keyBusy || keyText.trim().length === 0) return;
+    setKeyBusy(true);
+    setKeyError('');
+    try {
+      await recoverAdmin(keyText);
+      await refreshRequest(); // the request is now approved, so this moves on to the family
+    } catch (e) {
+      const code = (e as { code?: string })?.code;
+      console.warn('Recovery key failed', code ?? e);
+      setKeyError(code === 'functions/permission-denied' || code === 'functions/invalid-argument' ? 'wrong' : code === 'functions/resource-exhausted' ? 'locked' : code === 'functions/failed-precondition' ? 'missing' : 'failed');
+    } finally {
+      setKeyBusy(false);
     }
   };
 
@@ -84,6 +104,18 @@ export default function Waiting() {
         {status === 'waiting' ? <Body style={{ color: colors.ink, fontWeight: '700' }}>{t('stillWaiting')}</Body> : null}
         {status === 'missing' ? <ErrorText>{t('requestMissing')}</ErrorText> : null}
         {status === 'error' ? <ErrorText>{t('checkFailed')}</ErrorText> : null}
+        {showKey ? (
+          <View style={{ gap: 10 }}>
+            <Field label={t('recoveryFieldLabel')} value={keyText} onChangeText={setKeyText} autoCapitalize="characters" autoCorrect={false} placeholder="XXXXX-XXXXX-XXXXX-XXXXX" />
+            {keyError === 'wrong' ? <ErrorText>{t('recoveryWrong')}</ErrorText> : null}
+            {keyError === 'locked' ? <ErrorText>{t('badCodeLocked')}</ErrorText> : null}
+            {keyError === 'missing' ? <ErrorText>{t('recoveryNoRequest')}</ErrorText> : null}
+            {keyError === 'failed' ? <ErrorText>{t('errorGeneric')}</ErrorText> : null}
+            <SmallButton label={keyBusy ? t('working') : t('recoveryUse')} tone="primary" style={{ minHeight: 56 }} onPress={() => void submitKey()} />
+          </View>
+        ) : (
+          <SmallButton label={t('recoveryHave')} style={{ minHeight: 52 }} onPress={() => setShowKey(true)} />
+        )}
         {!session.photoUri ? (
           <View style={{ gap: 10 }}>
             <ErrorText>{t('waitingNoPhoto')}</ErrorText>

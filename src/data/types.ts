@@ -30,6 +30,8 @@ export type Session = {
   declined: boolean;
   /** This person's own selfie, once it is saved. */
   photoUri?: string;
+  /** When an admin last made the family's recovery key (the key itself is never stored on a phone). */
+  recoveryKeySetAt?: number | null;
 };
 
 /* ---------- A game being played right now (kept on this phone until it is finished) ---------- */

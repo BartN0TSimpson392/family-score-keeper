@@ -60,12 +60,16 @@ export type FamilyStore = {
   deleteMyData: (anonName: string) => Promise<void>;
   /** Admins only: deletes the whole family for everyone. */
   deleteFamily: () => Promise<void>;
+  /** Admins only: makes (or replaces) the recovery key. Returns it once; it is never stored on the phone. */
+  createRecoveryKey: () => Promise<string>;
+  /** For a person waiting to be let in: uses the recovery key to become an admin. Rejects with "functions/permission-denied" (wrong key), "functions/resource-exhausted" (too many tries) or "functions/failed-precondition" (no request). */
+  recoverAdmin: (key: string) => Promise<void>;
   signOut: () => void;
 };
 
 type Base = { signedIn: boolean; userName: string; uid: string; familyId: string; pending?: boolean };
 /** `seats` and `premium` are only ever written by the server (see firestore.rules). */
-type FamilyDoc = { name: string; adminUid: string; codeKey: string; seats?: number; premium?: boolean };
+type FamilyDoc = { name: string; adminUid: string; codeKey: string; seats?: number; premium?: boolean; recoveryKeySetAt?: number };
 
 const SESSION_KEY = 'fsk.session';
 const emptyBase: Base = { signedIn: false, userName: '', uid: '', familyId: '' };
@@ -434,10 +438,26 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
     await auth.signOut().catch(() => {});
   }, [setBase]);
 
+  const createRecoveryKey = useCallback<FamilyStore['createRecoveryKey']>(async () => {
+    const { familyId } = baseRef.current;
+    if (!familyId) throw new Error('no family');
+    await ensureSignedIn();
+    const res = await httpsCallable<{ familyId: string }, { key: string }>(functions, 'createRecoveryKey')({ familyId });
+    return res.data.key;
+  }, []);
+
+  const recoverAdmin = useCallback<FamilyStore['recoverAdmin']>(async (key) => {
+    const { familyId } = baseRef.current;
+    if (!familyId) throw new Error('no family');
+    await ensureSignedIn();
+    await httpsCallable(functions, 'recoverAdmin')({ familyId, key });
+  }, []);
+
   const value = useMemo<FamilyStore>(() => {
     const session: Session = {
       ...base,
       familyName: family?.name ?? '',
+      recoveryKeySetAt: family?.recoveryKeySetAt ?? null,
       isAdmin: !base.pending && !!family && (family.adminUid === base.uid || !!rawMembers.find((m) => m.id === base.uid)?.isAdmin),
       pending: !!base.pending,
       declined: !!base.pending && !!selfDoc?.removed,
@@ -467,9 +487,11 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
       deleteGame,
       deleteMyData,
       deleteFamily,
+      createRecoveryKey,
+      recoverAdmin,
       signOut: () => setBase(emptyBase),
     };
-  }, [base, family, rawMembers, selfDoc, ready, members, pendingMembers, createFamily, joinFamily, lookupCode, setMyPhoto, setMySong, clearMySong, refreshRequest, approveMember, declineMember, makeAdmin, removeMember, newCode, games, saveGame, deleteGame, deleteMyData, deleteFamily, setBase]);
+  }, [base, family, rawMembers, selfDoc, ready, members, pendingMembers, createFamily, joinFamily, lookupCode, setMyPhoto, setMySong, clearMySong, refreshRequest, approveMember, declineMember, makeAdmin, removeMember, newCode, games, saveGame, deleteGame, deleteMyData, deleteFamily, createRecoveryKey, recoverAdmin, setBase]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
