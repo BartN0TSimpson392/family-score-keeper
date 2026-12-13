@@ -8,6 +8,7 @@ import { useI18n, type Key } from '@/i18n';
 import { BigButton, H1, Screen, TopBar } from '@/ui/components';
 import { colors } from '@/ui/theme';
 
+const PREVIEW = 3;
 const CAT_KEY: Record<Category, Key> = { cards: 'catCards', dice: 'catDice', board: 'catBoard', lawn: 'catLawn' };
 
 /** Pick what to play: a popular game with its usual rules filled in, or a custom game. */
@@ -16,6 +17,7 @@ export default function Games() {
   const { t } = useI18n();
   const { session } = useFamily();
   const [query, setQuery] = useState('');
+  const [open, setOpen] = useState<Partial<Record<Category, boolean>>>({});
   if (!session.signedIn) return <Redirect href="/welcome" />;
   if (session.pending) return <Redirect href="/waiting" />;
 
@@ -52,7 +54,7 @@ export default function Games() {
           shown(cat).length === 0 ? null : (
             <View key={cat} style={{ gap: 8 }}>
               <Text style={styles.cat}>{t(CAT_KEY[cat])}</Text>
-              {shown(cat).map((p) => (
+              {(q !== '' || open[cat] ? shown(cat) : shown(cat).slice(0, PREVIEW)).map((p) => (
                 <Pressable
                   key={p.id}
                   accessibilityRole="button"
@@ -63,6 +65,11 @@ export default function Games() {
                   <Text style={styles.rules}>{rules(p)}</Text>
                 </Pressable>
               ))}
+              {q === '' && shown(cat).length > PREVIEW ? (
+                <Pressable accessibilityRole="button" onPress={() => setOpen((o) => ({ ...o, [cat]: !o[cat] }))} style={({ pressed }) => [styles.more, pressed && { opacity: 0.7 }]}>
+                  <Text style={styles.moreText}>{open[cat] ? t('showFewer') : t('showAllN', { n: shown(cat).length })}</Text>
+                </Pressable>
+              ) : null}
             </View>
           ),
         )}
@@ -79,4 +86,6 @@ const styles = StyleSheet.create({
   row: { minHeight: 68, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16, backgroundColor: colors.card, borderWidth: 2, borderColor: colors.border, justifyContent: 'center', gap: 2 },
   name: { fontWeight: '800', fontSize: 22, color: colors.ink },
   rules: { fontSize: 16, color: colors.muted },
+  more: { minHeight: 52, justifyContent: 'center', alignItems: 'center', borderRadius: 14, borderWidth: 2, borderColor: colors.teal },
+  moreText: { fontWeight: '800', fontSize: 18, color: colors.teal },
 });
