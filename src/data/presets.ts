@@ -80,7 +80,6 @@ const TARGETS: Record<string, number[]> = {
   rummy500: [500, 1000],
   ginrummy: [100, 200],
   cribbage: [121, 61],
-  farkle: [10000, 5000],
   dominoes: [100, 150, 200],
   backgammon: [7, 5, 3, 1],
   cornhole: [21, 15, 11],
