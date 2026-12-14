@@ -166,11 +166,11 @@ export default function Family() {
           {songMsg === 'invalid' ? <Text style={[styles.note, { color: colors.danger }]}>{t('songBad')}</Text> : null}
           {songMsg === 'failed' ? <Text style={[styles.note, { color: colors.danger }]}>{t('songFailed')}</Text> : null}
           {songMsg === 'saved' ? <Text style={[styles.note, { color: colors.teal }]}>{t('songSaved')}</Text> : null}
-          <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ gap: 10 }}>
             <SmallButton
               label={songBusy ? t('working') : t('songSave')}
               tone="primary"
-              style={{ flex: 1.4, minHeight: 52 }}
+              style={{ minHeight: 52 }}
               onPress={() => {
                 if (songBusy || !songText.trim()) return;
                 setSongBusy(true);
@@ -184,10 +184,10 @@ export default function Family() {
               }}
             />
             {members.find((m) => m.id === session.uid)?.songId ? (
-              <>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
                 <SmallButton label={t('songTest')} style={{ flex: 1, minHeight: 52 }} onPress={() => router.push({ pathname: '/victory', params: { id: members.find((m) => m.id === session.uid)?.songId ?? '' } })} />
                 <SmallButton label={t('songClear')} style={{ flex: 1, minHeight: 52, borderColor: colors.danger }} onPress={() => clearMySong().catch(() => setSongMsg('failed'))} />
-              </>
+              </View>
             ) : null}
           </View>
         </View>

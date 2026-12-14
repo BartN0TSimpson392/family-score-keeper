@@ -94,10 +94,17 @@ export default function Stats() {
               <Tile label={opponent ? t('gamesTogether') : t('gamesPlayed')} value={String(tally.played)} />
               {!opponent ? <Tile label={t('winsLabel')} value={String(tally.wins)} /> : null}
               {!opponent ? <Tile label={t('lossesLabel')} value={String(tally.losses)} /> : null}
-              <Tile label={t('tiesLabel')} value={String(tally.ties)} />
-              <Tile label={opponent ? t('neitherWon') : t('noWinner')} value={String(tally.none)} />
+              {opponent ? <Tile label={t('tiesLabel')} value={String(tally.ties)} /> : null}
+              {opponent ? <Tile label={t('neitherWon')} value={String(tally.none)} /> : null}
               <Tile label={t('winRate')} value={tally.winRate == null ? dash : `${tally.winRate}%`} />
             </View>
+            {!opponent && (tally.ties > 0 || tally.none > 0) ? (
+              <Text style={styles.small}>
+                {t('winRateNote', {
+                  parts: [tally.none > 0 ? t('leftNone', { n: tally.none }) : '', tally.ties > 0 ? t('leftTies', { n: tally.ties }) : ''].filter(Boolean).join(', '),
+                })}
+              </Text>
+            ) : null}
 
             {streak ? (
               streak.type === 'win' ? (
