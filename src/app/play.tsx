@@ -89,7 +89,12 @@ export default function Play() {
       const code = (e as { code?: string })?.code;
       console.warn('Could not save the game', code ?? e);
       // The free limit only applies once the paywall is on. The game stays here, so nothing is lost.
-      if (code === 'app/game-limit') Alert.alert(t('gameLimitH'), t('gameLimitSub', { count: FREE_SAVED_GAMES }));
+      if (code === 'app/game-limit') {
+        Alert.alert(t('gameLimitH'), t('gameLimitSub', { count: FREE_SAVED_GAMES }), [
+          { text: t('cancel'), style: 'cancel' },
+          { text: t('upgradeSeeOptions'), onPress: () => router.push('/upgrade') },
+        ]);
+      }
       else Alert.alert(t('saveFailed'));
     } finally {
       setSaving(false);
