@@ -112,6 +112,7 @@ export default function Family() {
           </View>
         ) : null}
         {actionError ? <Text style={[styles.note, { color: colors.danger }]}>{actionError === 'limit' ? t('memberLimitReached') : t('approveFailed')}</Text> : null}
+        {actionError === 'limit' ? <SmallButton label={t('upgradeSeeOptions')} onPress={() => router.push('/upgrade')} /> : null}
 
         <View style={styles.card}>
           <Text style={styles.cardLabel}>{t('familyCode')}</Text>

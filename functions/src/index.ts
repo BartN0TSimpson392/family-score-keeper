@@ -3,7 +3,8 @@ import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore, type DocumentReference } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
-import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
+import { defineSecret } from 'firebase-functions/params';
+import { HttpsError, onCall, onRequest, type CallableRequest } from 'firebase-functions/v2/https';
 
 initializeApp();
 const db = getFirestore();
@@ -377,4 +378,51 @@ export const approveMember = onCall({ region: 'us-central1', maxInstances: 10 },
   if (f.active.length >= seats) throw new HttpsError('failed-precondition', 'member-limit');
   await f.famRef.collection('members').doc(target).update({ pending: false, removed: false });
   return { ok: true };
+});
+
+
+/* ------------------------------------------------------------------------------------------------
+ * Purchases.
+ *
+ * RevenueCat checks Apple's receipt and calls this address when a family buys (or is refunded). The app's
+ * RevenueCat "app user id" is the family id, so the event says exactly which family to update. A phone can never
+ * write `premium` or `seats` itself (see firestore.rules), so this is the only way they change.
+ *
+ *   family_pass   sets premium = true (refund: false)
+ *   seat_pack_8   adds 8 to seats, starting from the free 8 (refund: takes 8 off, never below the free 8)
+ *
+ * Each RevenueCat event id is recorded once, so a repeated delivery changes nothing.
+ * Set the secret with:  firebase functions:secrets:set REVENUECAT_WEBHOOK_SECRET
+ * and put the same value in RevenueCat's webhook "Authorization header" field.
+ * ---------------------------------------------------------------------------------------------- */
+const revenueCatSecret = defineSecret('REVENUECAT_WEBHOOK_SECRET');
+const SEATS_PER_PACK = 8;
+
+export const revenueCatWebhook = onRequest({ region: 'us-central1', maxInstances: 5, secrets: [revenueCatSecret] }, async (req, res) => {
+  const sent = String(req.get('authorization') ?? '');
+  const want = revenueCatSecret.value();
+  const a = Buffer.from(sent);
+  const b = Buffer.from(want);
+  if (req.method !== 'POST' || !want || a.length !== b.length || !timingSafeEqual(a, b)) {
+    res.status(401).send('no');
+    return;
+  }
+  const ev = (req.body?.event ?? {}) as { id?: string; type?: string; product_id?: string; app_user_id?: string };
+  const fid = String(ev.app_user_id ?? '');
+  const kind = ev.type === 'INITIAL_PURCHASE' || ev.type === 'NON_RENEWING_PURCHASE' ? 1 : ev.type === 'CANCELLATION' ? -1 : 0;
+  if (!ev.id || !FAMILY_ID.test(fid) || !kind || (ev.product_id !== 'family_pass' && ev.product_id !== 'seat_pack_8')) {
+    res.status(200).send('ignored');
+    return;
+  }
+  const famRef = db.collection('families').doc(fid);
+  await db.runTransaction(async (tx) => {
+    const done = db.collection('purchaseEvents').doc(ev.id as string);
+    const [seen, fam] = await Promise.all([tx.get(done), tx.get(famRef)]);
+    if (seen.exists || !fam.exists) return;
+    const seats = Number(fam.data()?.seats ?? FREE_MEMBER_LIMIT);
+    if (ev.product_id === 'family_pass') tx.update(famRef, { premium: kind === 1 });
+    else tx.update(famRef, { seats: Math.max(FREE_MEMBER_LIMIT, seats + kind * SEATS_PER_PACK) });
+    tx.set(done, { familyId: fid, type: ev.type, productId: ev.product_id, at: FieldValue.serverTimestamp() });
+  });
+  res.status(200).send('ok');
 });
