@@ -48,8 +48,6 @@ export const PRESETS: Preset[] = [
   up('ginrummy', 'Gin Rummy', 'cards', 100, 'solo', 2, 2, true),
   up('cribbage', 'Cribbage', 'cards', 121, 'either', 2, 4, true),
   up('blackjack', 'Blackjack', 'cards', null, 'solo', 2, 8, true),
-  // Dice games
-  up('farkle', 'Farkle', 'dice', 10000, 'solo', 2, 8),
   // Board games
   up('dominoes', 'Dominoes', 'board', 100, 'either', 2, 4),
   up('backgammon', 'Backgammon', 'board', 7, 'solo', 2, 2),
@@ -70,7 +68,7 @@ export function presetByName(name: string): Preset | undefined {
   return key ? PRESETS.find((p) => p.name.toLowerCase() === key) : undefined;
 }
 
-export const CATEGORIES: Category[] = ['cards', 'dice', 'board', 'lawn'];
+export const CATEGORIES: Category[] = ['cards', 'lawn', 'board'];
 
 const TARGETS: Record<string, number[]> = {
   hearts: [100, 50, 150],
