@@ -8,7 +8,7 @@ import { deleteByUrl, uploadFile } from '@/firebase/storage';
 import type { Lang } from '@/i18n';
 import { TINTS } from '@/ui/theme';
 import { newCodeKey, parseCode, wordsFor } from './codes';
-import { FREE_MEMBER_LIMIT, FREE_SAVED_GAMES, PAYWALL_ENABLED } from './entitlement';
+import { PAYWALL_ENABLED } from './entitlement';
 import { lookupTitle, parseSpotifyTrack } from './songs';
 import { settle, standings, winnersOf } from './live';
 import type { LiveGame, Member, SavedGame, Session } from './types';
@@ -227,13 +227,23 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
   const makeAdmin = useCallback((uid: string) => setMemberField(uid, { isAdmin: true }), [setMemberField]);
   const approveMember = useCallback(
     async (uid: string) => {
-      // Only enforced once the paywall is switched on (see entitlement.ts).
-      if (PAYWALL_ENABLED && members.length >= (family?.seats ?? FREE_MEMBER_LIMIT)) {
-        throw Object.assign(new Error('Member limit reached'), { code: 'app/member-limit' });
+      // Once the paywall is on, the server counts the seats (see entitlement.ts and functions/src/index.ts).
+      if (PAYWALL_ENABLED) {
+        const familyId = baseRef.current.familyId;
+        if (!familyId) return;
+        try {
+          await httpsCallable(functions, 'approveMember')({ familyId, uid });
+        } catch (e) {
+          if ((e as { message?: string }).message?.includes('member-limit')) {
+            throw Object.assign(new Error('Member limit reached'), { code: 'app/member-limit' });
+          }
+          throw e;
+        }
+        return;
       }
       await setMemberField(uid, { pending: false });
     },
-    [setMemberField, members.length, family?.seats],
+    [setMemberField],
   );
   const declineMember = useCallback((uid: string) => setMemberField(uid, { removed: true, pending: false }), [setMemberField]);
   const removeMember = useCallback((uid: string) => setMemberField(uid, { removed: true }), [setMemberField]);
@@ -377,10 +387,6 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Could not check; try to save anyway.
     }
-    // Only enforced once the paywall is switched on (see entitlement.ts). The game stays on this phone, nothing is lost.
-    if (PAYWALL_ENABLED && !family?.premium && games.length >= FREE_SAVED_GAMES) {
-      throw Object.assign(new Error('Free game limit reached'), { code: 'app/game-limit' });
-    }
     const { scores } = standings(g);
     const saved: Omit<SavedGame, 'id'> = {
       gameKey: g.gameKey,
@@ -407,8 +413,20 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
       ...(g.scorer === 'tap' ? {} : { rounds: g.rounds.map((r) => ({ points: r.points })) }),
       winnerUids: winnersOf(g),
     };
+    if (PAYWALL_ENABLED) {
+      // The server counts the free games. If the limit is reached the game stays on this phone, nothing is lost.
+      try {
+        await httpsCallable(functions, 'saveGame')({ familyId, gameId: g.id, game: saved });
+      } catch (e) {
+        if ((e as { message?: string }).message?.includes('game-limit')) {
+          throw Object.assign(new Error('Free game limit reached'), { code: 'app/game-limit' });
+        }
+        throw e;
+      }
+      return;
+    }
     await setDoc(ref, saved);
-  }, [family?.premium, games.length]);
+  }, []);
 
   const deleteGame = useCallback<FamilyStore['deleteGame']>(async (id) => {
     const { familyId } = baseRef.current;

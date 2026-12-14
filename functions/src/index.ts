@@ -296,3 +296,69 @@ export const recoverAdmin = onCall({ region: 'us-central1', maxInstances: 10 }, 
   });
   return { ok: true };
 });
+
+
+/* ------------------------------------------------------------------------------------------------
+ * Free-tier limits, enforced here so a modified app cannot skip them.
+ *
+ * These two functions are how a phone saves a finished game and approves a new member once limits are on.
+ * The security rules refuse the direct writes while the switch document `config/limits` has `on: true`.
+ * Until that document exists, nothing changes for anyone.
+ * ---------------------------------------------------------------------------------------------- */
+const FREE_SAVED_GAMES = 5;
+const FREE_MEMBER_LIMIT = 8;
+const MAX_GAME_BYTES = 20_000;
+
+async function requireMember(fid: string, uid: string) {
+  const [fam, mem] = await Promise.all([
+    db.collection('families').doc(fid).get(),
+    db.collection('families').doc(fid).collection('members').doc(uid).get(),
+  ]);
+  const m = mem.data() as MemberData | undefined;
+  if (!fam.exists || !m || m.removed || m.pending) throw new HttpsError('permission-denied', 'Not in this family.');
+  const isAdmin = !!m.isAdmin || fam.data()?.adminUid === uid;
+  return { fam, isAdmin };
+}
+
+/** Saves a finished game. A family without the Family Pass can keep FREE_SAVED_GAMES. Safe to repeat. */
+export const saveGame = onCall({ region: 'us-central1', maxInstances: 10 }, async (request) => {
+  const uid = signedIn(request);
+  const fid = familyIdFrom(request);
+  const gameId = String(request.data?.gameId ?? '');
+  if (!/^[A-Za-z0-9_-]{4,60}$/.test(gameId)) throw new HttpsError('invalid-argument', 'Bad game.');
+  const game = request.data?.game;
+  if (!game || typeof game !== 'object' || Array.isArray(game) || JSON.stringify(game).length > MAX_GAME_BYTES) {
+    throw new HttpsError('invalid-argument', 'Bad game.');
+  }
+  const { fam } = await requireMember(fid, uid);
+
+  const ref = db.collection('families').doc(fid).collection('games').doc(gameId);
+  if ((await ref.get()).exists) return { ok: true };
+
+  if (!fam.data()?.premium) {
+    const count = (await db.collection('families').doc(fid).collection('games').count().get()).data().count;
+    if (count >= FREE_SAVED_GAMES) throw new HttpsError('failed-precondition', 'game-limit');
+  }
+  await ref.set({ ...game, createdByUid: uid });
+  return { ok: true };
+});
+
+/** An admin lets a waiting person in, as long as the family has a seat free. */
+export const approveMember = onCall({ region: 'us-central1', maxInstances: 10 }, async (request) => {
+  const uid = signedIn(request);
+  const fid = familyIdFrom(request);
+  const target = String(request.data?.uid ?? '');
+  if (!/^[A-Za-z0-9]{10,64}$/.test(target)) throw new HttpsError('invalid-argument', 'Bad member.');
+  const { fam, isAdmin } = await requireMember(fid, uid);
+  if (!isAdmin) throw new HttpsError('permission-denied', 'Only an admin can do that.');
+
+  const f = await loadFamily(fid);
+  const waiting = f.members.find((m) => m.id === target);
+  if (!waiting) throw new HttpsError('not-found', 'No such person.');
+  if (!waiting.pending && !waiting.removed) return { ok: true };
+
+  const seats = Number(fam.data()?.seats ?? FREE_MEMBER_LIMIT);
+  if (f.active.length >= seats) throw new HttpsError('failed-precondition', 'member-limit');
+  await f.famRef.collection('members').doc(target).update({ pending: false, removed: false });
+  return { ok: true };
+});

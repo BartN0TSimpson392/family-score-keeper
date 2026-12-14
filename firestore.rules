@@ -28,6 +28,17 @@ service cloud.firestore {
             || get(memberDoc(fid, request.auth.uid)).data.isAdmin == true);
     }
 
+    // Free-tier limits. While config/limits has `on: true`, a phone cannot save a game or let a person in by writing
+    // directly; it must use the saveGame and approveMember functions, which count what the family has paid for.
+    // Until that document exists nothing changes.
+    function limitsOn() {
+      return exists(/databases/$(database)/documents/config/limits)
+        && get(/databases/$(database)/documents/config/limits).data.get('on', false) == true;
+    }
+    match /config/{doc} {
+      allow read, write: if false;
+    }
+
     // Family code -> family. Nobody can read these directly: looking a code up goes through the lookupCode
     // function, which counts wrong guesses and stops anyone who keeps guessing.
     match /codes/{codeKey} {
@@ -73,7 +84,12 @@ service cloud.firestore {
           // Admins can edit anyone's entry (make admin, remove, restore), except the creator can never lose access.
           || (isAdmin(fid)
             && (uid != get(family(fid)).data.adminUid
-                || (request.resource.data.isAdmin == true && request.resource.data.get('removed', false) == false)))
+                || (request.resource.data.isAdmin == true && request.resource.data.get('removed', false) == false))
+            // With limits on, letting someone in (or bringing someone back) goes through approveMember.
+            && !(limitsOn()
+                && (resource.data.get('pending', false) == true || resource.data.get('removed', false) == true)
+                && request.resource.data.get('pending', false) == false
+                && request.resource.data.get('removed', false) == false))
         );
         // Nobody is ever deleted; removal just marks the entry so it can be undone.
         allow delete: if false;
@@ -91,7 +107,7 @@ service cloud.firestore {
       // trustworthy), and only the person who saved it or an admin can delete it.
       match /games/{gid} {
         allow read: if isMember(fid);
-        allow create: if isMember(fid) && request.resource.data.createdByUid == request.auth.uid;
+        allow create: if isMember(fid) && request.resource.data.createdByUid == request.auth.uid && !limitsOn();
         allow update: if false;
         allow delete: if isMember(fid)
           && (resource.data.createdByUid == request.auth.uid || isAdmin(fid));
