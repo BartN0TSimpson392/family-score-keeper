@@ -21,10 +21,9 @@ const en = {
   familyDefault: 'Our Family',
   fldName: 'Your first name',
   needYourName: 'Please type your name first.',
-  needPhoto: 'Please take a selfie first.',
   createBtn: 'Create my family',
   adminNote: 'You will be the admin. You approve everyone who joins, and you can make a second admin later.',
-  selfieH: 'Your selfie',
+  selfieH: 'Your selfie (optional)',
   selfieSub: 'Everyone in the family sees it next to their name.',
 
   // Join
@@ -35,10 +34,9 @@ const en = {
   badCode: 'We could not find that code. Check the words and try again.',
   tooManyTries: 'Too many wrong codes. Please try again in an hour.',
   whoH: 'Who are you?',
-  whoSub: 'The admin will see your name and selfie before letting you in.',
-  joinPhotoH: 'Take a selfie',
-  joinPhotoSub: 'So the admin knows it is you.',
-  joinPhotoNeeded: 'A selfie is needed to join. Please take one.',
+  whoSub: 'The admin will see your name before letting you in.',
+  joinPhotoH: 'Add a selfie (optional)',
+  joinPhotoSub: 'It helps the admin know it is you.',
   joinBtn: 'Ask to join',
 
   // Waiting
@@ -48,7 +46,7 @@ const en = {
   stillWaiting: 'Not yet. We will keep checking.',
   requestMissing: 'Your request is gone. Start over and enter the code again.',
   checkFailed: 'Could not check. Try again in a moment.',
-  waitingNoPhoto: 'Your selfie did not upload. Please take it again.',
+  waitingNoPhoto: 'No selfie yet. You can add one so the admin knows it is you.',
   startOver: 'Start over',
   startOverSure: 'This phone will forget this request, and you can enter the code again.',
   declinedH: 'Not this time',

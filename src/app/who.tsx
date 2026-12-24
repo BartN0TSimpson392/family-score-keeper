@@ -22,10 +22,6 @@ export default function Who() {
       setError(t('needYourName'));
       return;
     }
-    if (!photo) {
-      setError(t('joinPhotoNeeded'));
-      return;
-    }
     setBusy(true);
     setError('');
     try {

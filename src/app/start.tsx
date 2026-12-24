@@ -24,10 +24,6 @@ export default function Start() {
       setError(t('needYourName'));
       return;
     }
-    if (!photo) {
-      setError(t('needPhoto'));
-      return;
-    }
     setBusy(true);
     setError('');
     try {

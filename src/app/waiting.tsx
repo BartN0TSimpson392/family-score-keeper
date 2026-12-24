@@ -118,7 +118,7 @@ export default function Waiting() {
         )}
         {!session.photoUri ? (
           <View style={{ gap: 10 }}>
-            <ErrorText>{t('waitingNoPhoto')}</ErrorText>
+            <Body>{t('waitingNoPhoto')}</Body>
             <PhotoPicker
               onChange={(uri) => {
                 if (busy) return;
