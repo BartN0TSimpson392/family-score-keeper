@@ -81,10 +81,10 @@ service cloud.firestore {
             && request.resource.data.isAdmin == resource.data.isAdmin
             && request.resource.data.get('removed', false) == resource.data.get('removed', false)
             && request.resource.data.get('pending', false) == resource.data.get('pending', false))
-          // Admins can edit anyone's entry (make admin, remove, restore), except the creator can never lose access.
+          // Admins can edit anyone else's entry (make admin, remove, restore). Only the creator can edit the creator's
+          // own entry (above), so another admin can never lock them out.
           || (isAdmin(fid)
-            && (uid != get(family(fid)).data.adminUid
-                || (request.resource.data.isAdmin == true && request.resource.data.get('removed', false) == false))
+            && uid != get(family(fid)).data.adminUid
             // With limits on, letting someone in (or bringing someone back) goes through approveMember.
             && !(limitsOn()
                 && (resource.data.get('pending', false) == true || resource.data.get('removed', false) == true)

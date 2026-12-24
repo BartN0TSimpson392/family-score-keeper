@@ -440,9 +440,10 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
       const { familyId } = baseRef.current;
       if (!familyId) return;
       await ensureSignedIn();
-      await httpsCallable(functions, 'deleteMyData')({ familyId, anonName });
+      const res = await httpsCallable<unknown, { accountDeleted?: boolean }>(functions, 'deleteMyData')({ familyId, anonName });
       setBase(emptyBase);
-      await auth.signOut().catch(() => {});
+      // Another family may still use this phone's sign-in; only sign out if the server deleted it.
+      if (res.data?.accountDeleted) await auth.signOut().catch(() => {});
     },
     [setBase],
   );
@@ -451,9 +452,9 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
     const { familyId } = baseRef.current;
     if (!familyId) return;
     await ensureSignedIn();
-    await httpsCallable(functions, 'deleteFamily')({ familyId });
+    const res = await httpsCallable<unknown, { accountDeleted?: boolean }>(functions, 'deleteFamily')({ familyId });
     setBase(emptyBase);
-    await auth.signOut().catch(() => {});
+    if (res.data?.accountDeleted) await auth.signOut().catch(() => {});
   }, [setBase]);
 
   const createRecoveryKey = useCallback<FamilyStore['createRecoveryKey']>(async () => {
