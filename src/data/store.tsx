@@ -31,9 +31,9 @@ export type FamilyStore = {
   /** Six words in the given UI language for the current family code. */
   codeFor: (lang: Lang) => string[];
   /** Starts a new family with this phone's person as admin. Throws if it could not be saved. */
-  createFamily: (p: { familyName: string; userName: string; photoUri: string }) => Promise<void>;
+  createFamily: (p: { familyName: string; userName: string; photoUri?: string }) => Promise<void>;
   /** Returns false when the code is not recognised. Throws on network trouble. */
-  joinFamily: (p: { code: string; userName: string; photoUri: string }) => Promise<boolean>;
+  joinFamily: (p: { code: string; userName: string; photoUri?: string }) => Promise<boolean>;
   /** True when the code belongs to a family. Throws on network trouble or when too many wrong codes were tried. */
   checkCode: (code: string) => Promise<boolean>;
   /** Sets or changes this person's selfie (uploads it). Throws if it could not be saved. */
@@ -306,7 +306,7 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
       });
       await batch.commit();
       setBase({ signedIn: true, userName, uid: user.uid, familyId: familyRef.id });
-      await setMyPhoto(photoUri).catch((e) => console.warn('Could not save the selfie', e));
+      if (photoUri) await setMyPhoto(photoUri).catch((e) => console.warn('Could not save the selfie', e));
     },
     [setBase, setMyPhoto],
   );
@@ -346,7 +346,7 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
         });
         // New people wait for an admin to approve them; until then they can only see the waiting screen.
         setBase({ signedIn: true, userName, uid: user.uid, familyId: found.familyId, pending: true });
-        await setMyPhoto(photoUri).catch((e) => console.warn('Could not save the selfie', e));
+        if (photoUri) await setMyPhoto(photoUri).catch((e) => console.warn('Could not save the selfie', e));
         return true;
       }
       if (existing.pending || existing.removed) {
@@ -440,9 +440,10 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
       const { familyId } = baseRef.current;
       if (!familyId) return;
       await ensureSignedIn();
-      await httpsCallable(functions, 'deleteMyData')({ familyId, anonName });
+      const res = await httpsCallable<unknown, { accountDeleted?: boolean }>(functions, 'deleteMyData')({ familyId, anonName });
       setBase(emptyBase);
-      await auth.signOut().catch(() => {});
+      // Another family may still use this phone's sign-in; only sign out if the server deleted it.
+      if (res.data?.accountDeleted) await auth.signOut().catch(() => {});
     },
     [setBase],
   );
@@ -451,9 +452,9 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
     const { familyId } = baseRef.current;
     if (!familyId) return;
     await ensureSignedIn();
-    await httpsCallable(functions, 'deleteFamily')({ familyId });
+    const res = await httpsCallable<unknown, { accountDeleted?: boolean }>(functions, 'deleteFamily')({ familyId });
     setBase(emptyBase);
-    await auth.signOut().catch(() => {});
+    if (res.data?.accountDeleted) await auth.signOut().catch(() => {});
   }, [setBase]);
 
   const createRecoveryKey = useCallback<FamilyStore['createRecoveryKey']>(async () => {

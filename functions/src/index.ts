@@ -122,11 +122,15 @@ async function deleteFiles(prefix: string): Promise<void> {
   }
 }
 
-async function deleteAuthUser(uid: string): Promise<void> {
+/** Returns true when the sign-in is gone, false when it is still there. */
+async function deleteAuthUser(uid: string): Promise<boolean> {
   try {
     await getAuth().deleteUser(uid);
+    return true;
   } catch (e) {
-    if ((e as { code?: string })?.code !== 'auth/user-not-found') console.warn('Could not delete the account', e);
+    if ((e as { code?: string })?.code === 'auth/user-not-found') return true;
+    console.warn('Could not delete the account', e);
+    return false;
   }
 }
 
@@ -134,16 +138,17 @@ async function deleteAuthUser(uid: string): Promise<void> {
  * A phone has one sign-in shared by every family it joins. Deleting your data from one family must not delete that
  * sign-in while another family still has this person in it, or they would lose their place there.
  * Call this after the person's entry in the family being left is already gone.
+ * Returns true only when the sign-in was deleted, so the phone knows whether to sign out.
  * (Looks at every family; fine while families are few. Store a membership list on the sign-in if that stops being true.)
  */
-async function deleteAuthUserIfUnused(uid: string): Promise<void> {
+async function deleteAuthUserIfUnused(uid: string): Promise<boolean> {
   const families = await db.collection('families').listDocuments();
   const refs = families.map((f) => f.collection('members').doc(uid));
   for (let i = 0; i < refs.length; i += 300) {
     const snaps = await db.getAll(...refs.slice(i, i + 300));
-    if (snaps.some((s) => s.exists)) return;
+    if (snaps.some((s) => s.exists)) return false;
   }
-  await deleteAuthUser(uid);
+  return deleteAuthUser(uid);
 }
 
 async function loadFamily(fid: string) {
@@ -199,8 +204,8 @@ export const deleteMyData = onCall({ region: 'us-central1', maxInstances: 10 }, 
     if (isActive && others.length === 0) {
       // The last person leaving: there is nothing left to keep.
       await wipeFamily(fid, f.famRef);
-      await deleteAuthUserIfUnused(uid);
-      return { ok: true, familyDeleted: true };
+      const accountDeleted = await deleteAuthUserIfUnused(uid);
+      return { ok: true, familyDeleted: true, accountDeleted };
     }
     const otherAdmins = f.admins.filter((m) => m.id !== uid);
     if (isActive && f.admins.some((m) => m.id === uid) && otherAdmins.length === 0) {
@@ -212,8 +217,8 @@ export const deleteMyData = onCall({ region: 'us-central1', maxInstances: 10 }, 
     await deleteFiles(`families/${fid}/profiles/${uid}-`);
     await f.famRef.collection('members').doc(uid).delete();
   }
-  await deleteAuthUserIfUnused(uid);
-  return { ok: true, familyDeleted: false };
+  const accountDeleted = await deleteAuthUserIfUnused(uid);
+  return { ok: true, familyDeleted: false, accountDeleted };
 });
 
 /** An admin deletes the whole family for everyone. */
@@ -221,11 +226,11 @@ export const deleteFamily = onCall({ region: 'us-central1', maxInstances: 10 }, 
   const uid = signedIn(request);
   const fid = familyIdFrom(request);
   const f = await loadFamily(fid);
-  if (!f.exists) return { ok: true };
+  if (!f.exists) return { ok: true, accountDeleted: false };
   if (!f.admins.some((m) => m.id === uid)) throw new HttpsError('permission-denied', 'Only an admin can delete the family.');
   await wipeFamily(fid, f.famRef);
-  await deleteAuthUserIfUnused(uid);
-  return { ok: true };
+  const accountDeleted = await deleteAuthUserIfUnused(uid);
+  return { ok: true, accountDeleted };
 });
 
 /* ------------------------------------------------------------------------------------------------
