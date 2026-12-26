@@ -7,13 +7,13 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.bartekw.familyscorekeeper",
+      "bundleIdentifier": "app.bnslabs.familyscorekeeper",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.bartekw.familyscorekeeper",
+      "package": "app.bnslabs.familyscorekeeper",
       "permissions": [],
       "adaptiveIcon": {
         "backgroundColor": "#1F2A44",
