@@ -9,7 +9,7 @@
  * have it, then create config/limits {on: true}. Creating it earlier would stop older builds from saving games.
  * The family document fields `premium` and `seats` can only be written by the server (see firestore.rules).
  */
-export const PAYWALL_ENABLED = false;
+export const PAYWALL_ENABLED = true;
 
 /** Members a family can have without buying more seats. Seat packs add 8 at a time. */
 export const FREE_MEMBER_LIMIT = 8;

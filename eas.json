@@ -19,7 +19,10 @@
       "autoIncrement": true
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_gIUJycKyLDPtjOKWUWwjuICsjYc"
+      }
     }
   },
   "submit": {
