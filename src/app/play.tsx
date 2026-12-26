@@ -198,7 +198,7 @@ export default function Play() {
                   </View>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={styles.score} adjustsFontSizeToFit numberOfLines={1} accessibilityLabel={`${p.name}: ${scores[p.uid]}`}>{scores[p.uid]}</Text>
+                  <Text style={styles.score} numberOfLines={1} accessibilityLabel={`${p.name}: ${scores[p.uid]}`}>{scores[p.uid]}</Text>
                   {change !== null ? <Text style={[styles.change, entered !== null && { color: colors.primary }]}>{sign(change)}</Text> : null}
                 </View>
               </View>

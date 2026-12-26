@@ -18,6 +18,10 @@ const HEADER_PORTRAIT = 96;
 const SIDE = 20;
 const BOTTOM = 14;
 const GOLD = '#F2C94C';
+/** A card's border and padding, top and bottom together. */
+const CARD_CHROME = 28;
+/** Line height of the score as a multiple of its font size. */
+const LINE = 1.2;
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -98,7 +102,12 @@ export default function Board() {
               const avatarSize = compact ? clamp(cardH * 0.5, 36, 64) : clamp(Math.min(cardW * 0.28, cardH * 0.45), 44, 96);
               const nameSize = clamp(avatarSize * 0.42, 20, 40);
               const subSize = clamp(avatarSize * 0.17, 12, 18);
-              const scoreSize = Math.max(36, Math.min(cardH * (compact ? 0.5 : 0.45), cardW * (compact ? 0.3 : portrait ? 0.3 : 0.4)));
+              const wantedSize = Math.max(36, Math.min(cardH * (compact ? 0.5 : 0.45), cardW * (compact ? 0.3 : portrait ? 0.3 : 0.4)));
+              // The height left for the number once the card's frame and the face or name above it have taken theirs.
+              const room = cardH - CARD_CHROME - (compact ? nameSize * 1.25 : avatarSize + 8);
+              // A short, wide card (four players in portrait) puts the number beside the name, where it can stay big.
+              const beside = !compact && cardW >= 300 && room / LINE < wantedSize * 0.8;
+              const scoreSize = beside ? Math.min(cardH * 0.5, cardW * 0.22) : Math.max(24, Math.min(wantedSize, room / LINE));
               const avatar = (
                 <View style={[styles.ring, { borderRadius: avatarSize }, badge ? styles.ringGold : null]}>
                   <SideAvatar name={p.name} tint={p.tint} photoUri={p.photoUri} members={p.members} size={avatarSize} />
@@ -110,13 +119,14 @@ export default function Board() {
                     <Text style={[styles.name, { fontSize: nameSize }]} numberOfLines={1}>{p.name}</Text>
                     {marker ? <MaterialCommunityIcons name={marker.icon} size={nameSize * 0.95} color={marker.color} /> : null}
                   </View>
-                  {change !== null ? <Text style={[styles.lastRound, { fontSize: subSize }]} numberOfLines={1}>{t('lastRound', { n: change > 0 ? `+${change}` : change < 0 ? `−${Math.abs(change)}` : '0' })}</Text> : null}
+                  {change !== null ? <Text style={[styles.lastRound, { fontSize: subSize }]} numberOfLines={!portrait && !compact ? 2 : 1}>{t('lastRound', { n: change > 0 ? `+${change}` : change < 0 ? `−${Math.abs(change)}` : '0' })}</Text> : null}
                 </View>
               );
               const score = (
                 <Text
                   style={[styles.score, { fontSize: scoreSize }, compact && { textAlign: 'left' }]}
-                  adjustsFontSizeToFit
+                  // Beside the name the number takes only its own width, so it must not be auto-shrunk.
+                  adjustsFontSizeToFit={!beside}
                   minimumFontScale={0.3}
                   numberOfLines={1}
                   accessibilityLabel={`${p.name}: ${scores[p.uid]}`}
@@ -145,6 +155,12 @@ export default function Board() {
                         {who}
                         {score}
                       </View>
+                    </View>
+                  ) : beside ? (
+                    <View style={styles.compactRow}>
+                      {avatar}
+                      {who}
+                      {score}
                     </View>
                   ) : (
                     <>
